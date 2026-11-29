@@ -23,6 +23,14 @@ test('the game image builds from what .dockerignore lets in, cloud sync and its 
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   }
+  // The Dockerfile installs the dependencies (exactly as locked) before it builds: the build needs some (esbuild, 5.9).
+  const df = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
+  const ci = df.search(/^RUN npm ci\b/m), run = df.search(/^RUN node scripts\/build\.js/m);
+  assert.ok(ci >= 0 && run > ci, 'npm ci runs before the build');
+  for (const f of ['package.json', 'package-lock.json']) assert.ok(fs.existsSync(path.join(dir, f)), `${f} is in the context`);
+  // What that layer installs; the context itself never carries node_modules.
+  assert.ok(!fs.existsSync(path.join(dir, 'node_modules')));
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
   // The sync image (docker/sync.Dockerfile) copies only server/sync.js; nginx needs its config.
   for (const f of ['server/sync.js', 'docker/nginx.conf']) assert.ok(fs.existsSync(path.join(dir, f)), `${f} is in the context`);
   const out = path.join(dir, '_site');

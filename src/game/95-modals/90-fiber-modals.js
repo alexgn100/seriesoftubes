@@ -2,6 +2,7 @@ function dfModalBody(a,b,km,pop){
   if(seaCab(a,b)&&UI.dfSrc==='cable')return ownCabBody(a,b,pop);
   if(modeOn('autarky')&&isSub(a,b))return ownCabTeaser(a,b);
   const sea=!isSub(a,b)&&seaCab(a,b)?ownCabTeaser(a,b):'';
+  if(cnCity(a)&&cnCity(b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.in_mainland_china_only_the_state')}</p>`;
   if(isSub(a,b)&&!subDfCable(a,b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.nobody_sells_dark_fiber_on_a')}</p>`+ownCabTeaser(a,b);
   const sc=isSub(a,b)?subDfCable(a,b):null;if(sc)km=sc.km;
   if(uaePair(a,b))return `<p class="lead" style="margin-top:10px">${tr('fiber_modals.no_dark_fiber_inside_the_uae')}</p>`+sea;

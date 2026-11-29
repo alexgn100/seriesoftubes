@@ -4,6 +4,10 @@
 #   docker run --rm -p 8080:8080 seriesoftubes
 FROM node:24-alpine AS build
 WORKDIR /src
+# Since 5.9 the build minifies the page with esbuild, a dev dependency: installed exactly as locked, no install
+# scripts (esbuild's own binary package needs none), in a layer that a change to the code reuses.
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY . .
 RUN node scripts/build.js
 

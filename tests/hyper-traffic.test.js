@@ -199,9 +199,9 @@ test('your own model: slots, power and backbone for weeks; shipped it boosts use
   const B = J(ev, 'S.hs.boost');
   assert.ok(near(B.f, 0.15) && B.until === s + 180, JSON.stringify(B));
   ev('compute()');
-  assert.ok(ev("cxMul('rev','DE')") > 1 && ev("cxMul('grow','DE')") > grow0, 'users pay more and grow faster');
-  assert.ok(ev('R.hs.ai') > 0, 'inference sells');
-  assert.ok(ev('R.rev.eyeballs') > rev0 * 1.15, 'and the revenue shows it');
+  assert.ok(ev("cxMul('grow','DE')") > grow0, 'users grow faster');
+  assert.ok(near(ev('R.hs.ai'), ev('R.hs.urev') * B.f, 1e-6 * ev('R.hs.urev')), 'inference sells: +f of what users pay (#500)');
+  assert.ok(near(ev('R.rev.eyeballs'), rev0 * (1 + B.f), 1e-6 * rev0), 'and the revenue shows it');
   assert.equal(ev('hsAiOn()'), true);
   ev("S.offers=[];for(let i=0;i<60;i++)S.offers.push(hsOffer('startup',S.home,5))");
   assert.ok(ev("S.offers.some(o=>o.p.includes('ai'))"), 'tenants now buy Azzure ClosedAI Service');
@@ -245,7 +245,7 @@ test('saves: every field repaired, junk dropped, old Hyperscaler saves load, a r
   const { ev, errors } = net(t, 3);
   ev("S.hs.rg.fra.t=1;S.hs.rg.par.t=1;" + offer() + "S.hs.jo.push({id:'j2',n:'DeepThink Tank',a:'par',b:'fra',g:6400,wk:5,tb:1e6,fee:3e6,exp:S.day+5});ACT.hsJobTake({id:'j1'});ACT.hsTrain({city:'par',k:1});ACT.hsReplica({city:'fra',v:'par'});ACT.hsPath({a:'fra',b:'par',v:'scenic'});S.hs.lag['fra>par']=42;S.hs.boost={until:S.day+9,f:0.2};S.hs.ai=2;compute()");
   const s = J(ev, 'S');
-  const back = J(ev, `(()=>{const r=parseSave(${JSON.stringify(JSON.stringify(s))});return migrate(r.s);})()`);
+  const back = J(ev, `(()=>{const r=parseSave(${lit(JSON.stringify(s))});return migrate(r.s);})()`);
   for (const k of ['rep', 'lag', 'jobs', 'own', 'boost', 'jo', 'pp', 'ai', 'jd']) assert.deepEqual(back.hs[k], s.hs[k], k);
   // An old Hyperscaler save from before phase 3: none of these fields.
   const old = { ...s, hs: { cc: s.hs.cc, rg: s.hs.rg, edge: {}, t1: 0, won: 0 } };
@@ -273,7 +273,7 @@ test('saves: every field repaired, junk dropped, old Hyperscaler saves load, a r
   assert.deepEqual([m.ai, m.jd], [0, 0]);
   ev(`S=migrate(${JSON.stringify(junk)});compute();for(let i=0;i<3;i++)dayTick()`);
   // Outside the charter none of it exists.
-  assert.equal(ev(`(()=>{const x=migrate(${JSON.stringify({ ...s, charter: 'global' })});return x.hs===undefined})()`), true);
+  assert.equal(ev(`(()=>{const x=migrate(${lit({ ...s, charter: 'global' })});return x.hs===undefined})()`), true);
   assert.deepEqual(errors, []);
 });
 

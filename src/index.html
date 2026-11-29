@@ -16,8 +16,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="format-detection" content="telephone=no">
 <meta name="generator" content="Series of Tubes __VERSION__">
 <link rel="canonical" href="https://seriesoftub.es/">
 
@@ -48,11 +46,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 
-<!-- Fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts: our own files (src/styles/01-fonts.css); the Latin ones start loading with the page -->
+<link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800;900&display=swap">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -97,7 +94,8 @@
 <noscript>
   <div style="max-width:640px;margin:40px auto;padding:0 16px;font:16px/1.5 system-ui,sans-serif;color:#1E2640;background:#fff">
     <h1>Series of Tubes</h1>
-    <p>Series of Tubes is a cartoon game about building the internet: fiber, transit, peering, CDNs and a lot of backhoes. It runs entirely in your browser and needs JavaScript to play.</p>
+    <p>A free cartoon browser game about how the internet works. Lay fiber and subsea cables, buy transit, peer at internet exchanges and grow into a Tier 1.</p>
+    <p>Backhoes, sharks, fat fingers and BGP route leaks will try to stop you. No download, no account: it runs in your browser and needs JavaScript turned on to play.</p>
     <p><a href="https://github.com/fjaeckel/seriesoftubes">Source code on GitHub</a></p>
   </div>
 </noscript>
@@ -109,7 +107,7 @@
     <svg class="tube" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 22c0-7 5-12 12-12h6" fill="none" stroke="#1E2640" stroke-width="7" stroke-linecap="round"/><path d="M4 22c0-7 5-12 12-12h6" fill="none" stroke="#FFD23F" stroke-width="3.5" stroke-linecap="round"/><circle cx="25" cy="10" r="5" fill="#fff" stroke="#1E2640" stroke-width="2.5"/></svg>
     <div><div class="val" id="hName">Series of Tubes</div><div class="lbl" id="hAsn">AS —</div></div><span class="fed-dot" id="hFed" role="img" hidden></span><span class="caret" aria-hidden="true">▾</span>
   </button>
-  <button class="chip cashbtn" data-act="bank" aria-label="Cash and bank" data-i18n-aria-label="page.cash_and_bank"><span class="lbl" data-i18n="common.cash_bank">Cash · Bank</span><span class="val num" id="hCash">$0</span><span class="sub num" id="hRate">—</span><span class="badge" id="hBank" hidden></span></button>
+  <button class="chip cashbtn" data-act="bank"><span class="lbl" data-i18n="common.cash_bank">Cash · Bank</span><span class="val num" id="hCash">$0</span><span class="sub num" id="hRate">—</span><span class="badge" id="hBank" hidden></span></button>
   <div class="chip hide-sm hide-md2"><div class="lbl" data-i18n="common.traffic_served">Traffic served</div><div class="val num" id="hTraffic">0</div><div class="minibar"><i id="hTrafBar" style="width:0"></i></div></div>
   <div class="chip"><div class="lbl" data-i18n="common.reach">Reach</div><div class="val num" id="hReach">0%</div><div class="sub num" id="hReachX" hidden></div></div>
   <div class="chip hide-sm hide-md"><div class="lbl" data-i18n="common.rank">Rank</div><div class="val" id="hTier">Tier 3</div></div>
@@ -133,6 +131,7 @@
 </header>
 
 <aside id="left" class="card">
+  <button id="leftTuck" data-act="tuckLeft" aria-label="Hide" data-i18n-aria-label="common.hide" title="Hide" data-i18n-title="common.hide"><span aria-hidden="true">‹</span></button>
   <div class="grab" data-grab="left" aria-hidden="true"></div>
   <nav class="tabs" id="leftTabs" role="tablist"></nav>
   <div class="scroll" id="leftBody"></div>
@@ -157,7 +156,7 @@
 
 <script>
 // Language: the player's saved choice, else the browser's, else English. Non-English dictionaries load before the game.
-(function(){const langs=window.SOT_LANGS={en:'English',it:'Italiano',pt:'Português',fr:'Français',es:'Español',de:'Deutsch'};let l=null;try{l=localStorage.getItem('sot-lang');}catch(e){}
+(function(){const langs=window.SOT_LANGS={en:'English',it:'Italiano',pt:'Português',fr:'Français',es:'Español',de:'Deutsch',ja:'日本語',ko:'한국어'};let l=null;try{l=localStorage.getItem('sot-lang');}catch(e){}
   const b=(navigator.language||'').slice(0,2).toLowerCase();if(!Object.hasOwn(langs,l))l=Object.hasOwn(langs,b)?b:'en';
   window.SOT_LANG=l;document.documentElement.lang=l;if(l!=='en')document.write('<script src="i18n/'+l+'.js?v=__VERSION__"><\/script>');})();
 </script>

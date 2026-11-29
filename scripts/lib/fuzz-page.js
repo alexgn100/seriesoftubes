@@ -78,7 +78,10 @@
   };
   // The buttons of one place on screen, after opening it.
   const screen = (w) => {
-    if (w.where === 'modal') return btns($('modal'));
+    // Utilities moved out of the standing orders (into the NOC tab, the menu and the Traffic tab), and Peer all networks
+    // moved into Utilities: both open a window that only asks, so neither page offers them anywhere.
+    const noUtil = (b) => b.filter((x) => x.act !== 'utilities' && !(x.act === 'pniAllOpen' && x.args && x.args.net == null));
+    if (w.where === 'modal') return noUtil(btns($('modal')));
     // The network filter of an earlier screen ("Connected only") hides exchanges and networks you have no port with, and
     // older pages hid less: every city is read unfiltered. A panel that did not open (a puzzle's empty city) offers nothing.
     if (w.where === 'city') { UI.sel = { type: 'city', id: w.city }; UI.tab = w.tab; UI.netQ = ''; UI.netOnly = false; renderAll(); return $('panel').hidden ? [] : unfolded(() => $('panel'), renderPanel); }
@@ -86,7 +89,9 @@
     // the view, so neither page offers them, and both stay in lockstep.
     if (w.where === 'link') { if (!S.links.some((l) => l.id === w.id)) return []; UI.sel = { type: 'link', id: w.id }; renderAll(); const P = $('panel'); return unfolded(() => { const Q = $('panel'); for (const h of Q.querySelectorAll('.ph h2 [data-act]')) h.removeAttribute('data-act'); return Q; }, renderPanel); }
     if (w.where === 'dash') {
-      $('dash').hidden = false; UI.dtab = w.tab; renderDash(); const b = unfolded(() => $('dash'), renderDash);
+      $('dash').hidden = false; UI.dtab = w.tab; renderDash(); let b = noUtil(unfolded(() => $('dash'), renderDash));
+      // Your POPs without broadband joined the cities without a POP: older pages list only the cities.
+      if (w.tab === 'pops') b = b.filter((x) => x.act !== 'launchBB' && x.act !== 'dashPop');
       if (w.tab !== 'market') return b;
       /* The capacity market's settings moved from this tab into a window of its own (Lambda Bazaar), where some are
          drop-downs: on both pages this screen offers the same settings, the share kept back, each product's switch,
@@ -104,6 +109,7 @@
       // those buttons only move the map, so neither page offers them here.
       if (w.tab === 'nets') return b.filter((x) => x.act !== 'meetGo' && x.act !== 'netFocus');
       if (w.tab !== 'noc') return b;
+      b = noUtil(b);
       // The backbone, Auto-TE and DDoS settings moved from the NOC tab into the Routing & DDoS modal: offer them here on
       // both pages, in one order, so main's page (settings in the tab) and this one (behind the button) stay in lockstep.
       if (typeof routingBody === 'function' && b.some((x) => x.act === 'routingOpen')) { const d = document.createElement('div'); d.innerHTML = routingBody(); b = b.filter((x) => x.act !== 'routingOpen').concat(btns(d)); }
@@ -216,7 +222,9 @@
     for (const k of ['biz', 'offers']) if (Array.isArray(o[k])) o[k] = o[k].map((x) => { const y = {}; for (const f of Object.keys(x)) if (!drop.items.includes(f)) y[f] = x[f]; return y; });
     return o; };
   // A badge's note in the log opens the wall of badges now; on older pages it opened the Goals tab. Same note, same game.
-  const jz = (v) => JSON.stringify(v).split('"o":{"a":"badges"}').join('"o":{"a":"tab","v":"goals"}');
+  // A notice's kind is its colour and whether Quiet pops it up (#498 took offers and reminders off 'goal'): same note too.
+  const jz = (v) => JSON.stringify(v, (k, x) => (k === 'log' && Array.isArray(x) ? x.map((e) => (e && typeof e === 'object' ? { ...e, k: undefined } : e)) : x))
+    .split('"o":{"a":"badges"}').join('"o":{"a":"tab","v":"goals"}');
   const sDigest = (drop) => jz(sDrop(drop));
   const sParts = (drop) => { const s = sDrop(drop), o = {}; for (const k of Object.keys(s)) o[k] = jz(s[k]); return o; };
   /* After a move: what the move routed (a), routing again from the same state (b: on this checkout's page the kept

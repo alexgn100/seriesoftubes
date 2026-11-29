@@ -169,6 +169,14 @@ test('W5: every island city can be reached: it shares its land, has a cable, or 
   fail('W5', bad, 'land a cable there or give it beach:true');
 });
 
+test('W6: mainland China is reached only through Hong Kong and Seoul, and has no dark fiber for foreign networks', () => {
+  fail('W6', J("CN_GATE.filter(g=>!CITY[g]||cnCity(g)||CITY[g].off)"), 'a gateway is a city on the map outside mainland China');
+  fail('W6', J("CN_GATE.filter(g=>!CITIES.some(c=>cnCity(c.id)&&waveRoute(g,c.id,3,true)))"), 'every gateway reaches a Chinese city by some route');
+  fail('W6', J("CITIES.filter(c=>!cnCity(c.id)&&!CN_GATE.includes(c.id)&&CITIES.some(x=>cnCity(x.id)&&(cnGateOk(c.id,x.id)||cnGateOk(x.id,c.id)))).map(c=>c.id)"), 'only a gateway links into mainland China');
+  fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&CITIES.some(x=>x!==c&&dfAllowed(c.id,x.id))).map(c=>c.id)"), 'no dark fiber to or inside mainland China');
+  fail('W6', J("CITIES.filter(c=>cnCity(c.id)&&c.campus&&!cnPark(c)||cnPark(c)&&!c.cn).map(c=>c.id)"), 'the campus towns of mainland China are parks');
+});
+
 // ---------- Networks ----------
 
 test('N1: network ids and ASNs are unique, ASNs are valid', () => {
@@ -266,7 +274,7 @@ test('M3: every subsystem that can annoy the player reads a rule', () => {
   const reads = [['dayPost', 'chaosMul()'], ['fireEvent', "rule('market')"], ['ddosTick', 'ddosOff()'],
     ['soldOut', "rule('market')"], ['hwMul', "rule('market')"], ['leadDays', "rule('lead')"], ['pniLead', 'leadDays'],
     ['dfBuildDays', 'leadDays'], ['dayPreRun', "rule('clock')"], ['snub', "rule('market')"], ['failureRun', 'shipsOn()'],
-    ['upcomingConfs', 'confsOn()'], ['pniLead', 'pniNow()'], ['dayPost', "rule('broke')"], ['dayPost', "rule('moods')"], ['toast', 'quietOn()']];
+    ['upcomingConfs', 'confsOn()'], ['pniLead', 'pniNow()'], ['dayPost', "rule('broke')"], ['dayPost', "rule('moods')"], ['toast', 'ncLevel('], ['ncPreset', 'rulePreset()']];
   fail('M3', reads.filter(([f, r]) => !ev(`typeof ${f}==='function'&&${f}.toString().includes(${lit(r)})`)).map(([f, r]) => `${f}() does not read ${r}`), 'gate it on the ruleset (src/game/40-progress/30-rules.js)');
   // and in play: no chaos and no market means a quiet year
   const g = load();
@@ -349,7 +357,7 @@ test('M8: a Hyperscaler never sells transit to players and cannot buy a network;
   if (g.ev("!!S.fedp.rates.transit||S.fedp.auto.transit!=='decline'")) bad.push('saving terms turns transit on');
   if (!g.ev("fedTheirAbsurd(S,{deal:'transit',terms:{mbps:1000,perGbps:1,term:30,at:['fra']}})")) bad.push('a transit request is not refused');
   const t = g.ev("JSON.stringify({...S,fedp:{...S.fedp,rates:{transit:{perGbps:5,commit:[],term:30}},auto:{...S.fedp.auto,transit:'auto'}}})");
-  if (g.ev(`(()=>{const s=JSON.parse(${JSON.stringify(t)});migrate(s);return !!s.fedp.rates.transit||s.fedp.auto.transit!=='decline';})()`)) bad.push('a save with a transit card loads with it');
+  if (g.ev(`(()=>{const s=JSON.parse(${lit(t)});migrate(s);return !!s.fedp.rates.transit||s.fedp.auto.transit!=='decline';})()`)) bad.push('a save with a transit card loads with it');
   if (g.ev("FED_DEALS.join()") !== 'peering,transit,pni,swap,consortium,port,wave,cofound,edge,onramp') bad.push('a deal kind was added: check that none hands a network over');
   if (g.ev("fedRatesClean({edge:{monthly:1e9,cap:2,term:90}}).edge.monthly") > g.ev('HSF_NPC_MO')) bad.push('a host may charge more for an edge node than a computer-run ISP');
   fail('M8', bad, 'a cloud buys transit and reach from others, never sells transit, and players undercut the computer-run price');
@@ -549,13 +557,13 @@ test('M15: a Hyperscaler\'s region limit is soft: a new continent is never out o
       g.ev(`ACT.hsRegion({city:'${c}'});compute()`);
       if (!g.ev(`!!S.hs.rg.${c}`)) { bad.push(`level ${lv}: ${c} refused with ${max + n} regions (no ceiling, #452)`); break; }
       n++;
-      const want = g.ev(`Math.round(${rent}*(1+HS_OVER*${n}))+${rest}`);
+      const want = g.ev(`Math.round(${rent}*(1+Math.min(HS_OVER_MAX,HS_OVER*${n})))+${rest}`);
       if (g.ev('R.cost.cloud') !== want) bad.push(`level ${lv}: ${n} past the line costs ${g.ev('R.cost.cloud')}, not ${want}`);
     }
     assert.deepEqual(g.errors, []);
     g.dom.window.close();
   }
-  fail('M15', bad, 'past the line a region is allowed and dear: no ceiling, HS_OVER on every region\'s rent each (37-hyper.js, #449, #452)');
+  fail('M15', bad, 'past the line a region is allowed and dear: no ceiling, HS_OVER on every region\'s rent each up to HS_OVER_MAX (37-hyper.js, #449, #452)');
 });
 
 // M16: region sites are the real-world list; China only with the licence, and nothing crosses the wall.

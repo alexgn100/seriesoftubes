@@ -52,7 +52,7 @@ test('csp: the built page carries a policy before anything it governs, and nothi
   for (const k of ['style-src', 'font-src', 'img-src', 'default-src']) for (const bad of ['*', 'https:', 'http:']) assert.ok(!p[k].includes(bad), `${k} has no ${bad}`);
   for (const k of ['script-src', 'worker-src', 'connect-src']) for (const bad of ["'unsafe-inline'", "'unsafe-eval'", '*', 'https:', 'data:']) assert.ok(!p[k].includes(bad), `${k} has no ${bad}`);
   assert.ok(!p['script-src'].includes('blob:'), 'no script from a blob: in the page itself');
-  assert.ok(!p['script-src'].includes('https://cdn.jsdelivr.net'), 'not all of jsDelivr: the counter\'s one file');
+  assert.ok(!p['script-src'].some((s) => s === 'https://cdn.jsdelivr.net'), 'not all of jsDelivr: the counter\'s one file');
 });
 
 test('csp: every inline script of the finished page runs (by its hash), and no other inline script would', () => {
@@ -74,22 +74,26 @@ test('csp: it allows what the page loads and connects to, and nothing else', () 
   for (const u of ['/sw.js', 'blob:https://seriesoftub.es/0f8e']) assert.ok(allows(p['worker-src'], u), `worker ${u}`);
   for (const u of ['/version.json', 'federation/servers.json', 'puzzles/weekly/2026-W40.json', 'scenarios/weekly/2026-W40.json', 'architect/weekly/2026-W40.json',
     'wss://tubes.example.org/fed', 'wss://192.168.1.20:8443/fed', 'wss://laptop.local:8443/fed', 'ws://mine.localhost:8443/fed', 'https://stats.seriesoftub.es/count']) assert.ok(allows(p['connect-src'], u), `connect ${u}`);
-  for (const u of ['https://evil.example/', 'ws://192.168.1.20:8443/fed', 'http://seriesoftub.es/version.json', 'https://stats.seriesoftub.es.evil.example/']) assert.ok(!allows(p['connect-src'], u), `no connect ${u}`);
+  // The iPhone/iPad app's page (seriesoftubes://game/) fetches the weekly content and Multimode's lists from the website.
+  for (const u of ['https://seriesoftub.es/puzzles/weekly/2026-W40.json', 'https://seriesoftub.es/federation/servers.json', 'https://seriesoftub.es/federation/authority.json']) assert.ok(allows(p['connect-src'], u), `connect ${u}`);
+  for (const u of ['https://evil.example/', 'ws://192.168.1.20:8443/fed', 'http://seriesoftub.es/version.json', 'https://stats.seriesoftub.es.evil.example/', 'https://seriesoftub.es.evil.example/x.json']) assert.ok(!allows(p['connect-src'], u), `no connect ${u}`);
 });
 
 test('csp: styles, fonts and images the page loads are allowed, and no other host', () => {
   const p = csp(), page = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
   const links = [...page.matchAll(/<link\s[^>]*>/g)].map((m) => ({ rel: /rel="([^"]+)"/.exec(m[0])[1], href: (/href="([^"]+)"/.exec(m[0]) || [])[1] }));
   const sheets = links.filter((l) => l.rel === 'stylesheet'), icons = links.filter((l) => /icon/.test(l.rel));
-  assert.ok(sheets.length && icons.length);
+  assert.ok(icons.length);
   for (const l of sheets) assert.ok(allows(p['style-src'], l.href), `stylesheet ${l.href}`);
   for (const l of icons) assert.ok(allows(p['img-src'], l.href), `icon ${l.href}`);
   for (const l of links.filter((x) => x.rel === 'manifest')) assert.ok(allows(p['default-src'], l.href), `manifest ${l.href}`);
-  assert.ok(allows(p['font-src'], 'https://fonts.gstatic.com/s/nunito/v26/abc.woff2'), 'Google Fonts\' files');
-  // Every url() in the styles is a data: URL (the select arrow), and the share card is a canvas data: URL.
+  assert.ok(allows(p['font-src'], '/fonts/nunito-latin.woff2'), 'our own font files');
+  assert.ok(!allows(p['font-src'], 'https://fonts.gstatic.com/s/nunito/v26/abc.woff2'), 'and no other host\'s');
+  // Every url() in the styles is a data: URL (the select arrow) or one of our font files; the share card is a canvas data: URL.
   const css = fs.readdirSync(path.join(ROOT, 'src', 'styles')).map((f) => fs.readFileSync(path.join(ROOT, 'src', 'styles', f), 'utf8')).join('\n');
   const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)/g)].map((m) => m[1]);
-  assert.ok(urls.length && urls.every((u) => u.startsWith('data:')), 'styles load no file');
+  assert.ok(urls.length && urls.every((u) => u.startsWith('data:') || /^\/fonts\/[a-z0-9-]+\.woff2$/.test(u)), 'styles load no other file');
+  for (const u of urls.filter((x) => x.startsWith('/fonts/'))) assert.ok(fs.existsSync(path.join(ROOT, 'site', u)), `${u} is in site/`);
   assert.ok(p['img-src'].includes('data:'), 'data: images (the share card, the select arrow)');
   assert.ok(allows(p['img-src'], 'https://stats.seriesoftub.es/count?p=x'), 'the counter, should it fall back to a pixel');
   for (const [k, u] of [['img-src', 'https://evil.example/p.gif'], ['style-src', 'https://evil.example/x.css'], ['font-src', 'https://evil.example/f.woff2'], ['font-src', 'data:font/woff2;base64,AA'], ['default-src', 'https://evil.example/']])

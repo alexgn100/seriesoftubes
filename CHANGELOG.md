@@ -8,6 +8,95 @@ All notable changes to this project are documented here. The project follows
 
 - Cloud sync works with several networks: it keeps one of them in step on all your devices, and on a new device it arrives next to the networks already there. Your other networks and puzzles stay on the device.
 - Cloud sync leaves a network that plays in Multimode alone, and never uploads the key that lets a network act in Multimode: a Multimode network lives on one device at a time and moves with Move to another device.
+- Cloud sync speaks Japanese and Korean too.
+
+## [5.9.0] — 2026-11-29
+
+- The NOC has a peering manager: every network you peer with or could, the most traffic over transit first, with what you have with each, where it would say yes today and why not. It suggests exchanges worth joining in your POP cities, with what they would save and what the port costs, and joins them in one tap; the route-server, peer-everyone and PNI-everyone buttons live there now too. With Multimode on, other players are listed as well, with their deals one tap away.
+
+- The NOC dashboard's "No POP yet" tab is now "Room to grow", and it lists your POPs that sell no broadband yet, the most eyeballs first, with a Launch button on each. The cities where you have no POP follow below.
+
+- Utilities has moved out of the intern's standing orders: it now has its own button in the NOC tab, a tile in the menu and an entry in Find, and keeps the redundancy kit, LAG splits, POP standards and caches.
+
+- Told to pick the most Gbps per dollar, the intern's "Light more fiber" order now really does, on fiber that is already lit too: a hot fiber with 400G optics gets an 800G when that is cheaper per Gbps, and a spare on the shelf comes first (#509). Told to go big, it still adds more of what is lit.
+
+- In the iPhone and iPad app, a notice now tells you when a newer version is in the App Store, with the first line of what is new, and takes you there. The app asks Apple which version is current at most every six hours; the privacy page says so.
+
+- The app's loading logo now comes alive: packets run up the tube into the router, which pings as each one lands. With Reduce Motion on it stays still.
+
+- On a tablet, the goals, deals, NOC and networks panel on the left now has a handle on its edge that tucks it away, so the map gets the room; Goals & NOC brings it back. Before, it closed only while a city was open.
+
+- On a short, wide screen (an iPhone Duo opened, a small laptop window) the start screen shows the four difficulty choices two by two, instead of squeezing them into one row where their names broke over three lines.
+
+- On the iPhone Duo folded, the start screen, the tutorial and the notices keep clear of the camera and clock in the top-right corner.
+
+- Lifeline challenge mode: your home POP can never be decommissioned, and any POP with no live path to it serves 0% until one exists. Circuits and fiber leases touching such a POP pay nothing either, so every customer rewards growing your backbone toward home. (#510)
+
+- Small tablets held upright, and narrow windows, now show traffic served, customers and the NOC at the top of the screen, at full size, instead of only cash, reach and the date. Chips drop out again one by one if they would not fit.
+
+- As the Hyperscaler, your own AI model now adds exactly the boost it promises to what your users pay, instead of a flat bonus on top that could nearly double your income and vanish overnight. In its last 30 days the boost fades out, with a notice when it starts, so your income no longer jumps up and down by millions between models. (#500)
+
+- The answer to your own tap shows at once again: "no free router ports" when adding optics, and other replies to what you just did, now go ahead of the notices waiting in line instead of hiding behind them. (#505)
+
+- Behind the scenes: code scanning findings fixed, so the test pages, the build and the federation test runs never paste text into code without escaping it, and the federation test runs verify every TLS connection again.
+
+## [5.8.0] — 2026-11-27
+
+- Notifications come one at a time: a single toast shows the current notice and counts the ones waiting behind it (1/3 ›, tap for the next). Trouble and anything that needs an answer goes first, other news moves on sooner while others wait, and the NOC log still keeps every notice. (#498)
+
+- Choose what pops up, topic by topic, in Settings → Notifications. Pick Everything or Quiet, or set each topic (outages, customers, bank and money, construction, peering, deals, world news, conferences, your staff, milestones) to show all of it, only trouble and milestones, or nothing but the NOC log, and choose which topics pause the game when there is trouble. A 🔕 on each notice sends its topic to the log, with Undo. Quiet is quieter too: loan offers, conference reminders, construction delays and news like Golden Week stay in the log, while trouble, milestones and deals such as consortium cable seats still pop up. Your old Quiet and pause settings carry over. (#498, #443)
+
+- Choose which kinds of deal the sales desk signs for you. Leave it on All, or pick Custom to switch off whole categories (internet access, private circuits, gaming, events, fibre and capacity, orbit) or single kinds: those offers wait for you, never signed or declined by the desk. (#497)
+
+- Mainland China now works like the real thing for foreign networks. Links into China start only in Hong Kong or Seoul, China sells you waves but never dark fiber, and your POPs there stand in Beijing and Shanghai (the campus towns are for the Hyperscaler's licensed partner). The border crossing loses about 10% of traffic (30% while the border is stricter), mostly at the evening peak, and the licence costs what a real joint venture does: $1.5M up front, $30k a month and about 180 days of paperwork. Links, fiber and POPs you already have there keep working, and a licence you hold pays the new monthly fee.
+
+- The optical team has a new order, Modernize optics, that moves every lit fiber onto newer optics. Pick a model or let it choose the fastest that reaches on each fiber: it swaps the smallest optics first, one channel at a time and without an outage, puts the old ones on the spares shelf, and stays within the order's monthly budget.
+
+- In Chrome, Space pauses the game again after you close a window with a click, instead of pressing the button that opened it. Closing with Escape still takes a keyboard back to where it was. (#381)
+
+- A Hyperscaler's NOC tab no longer shows a Lambda Bazaar button that did nothing: a Hyperscaler sells its spare fiber at its own resale desk. (#501)
+
+## [5.7.0] — 2026-11-26
+
+- In Multimode, other players' network names, server names and server descriptions with a slur or an obscenity in them are no longer shown: such a name reads "AS?", and such a description is left out. Spelling it with digits, dots or look-alike letters doesn't get around it, and reports, mutes and hidden names work as before.
+
+- Very big networks with a NOC intern no longer stall for a moment every game day. Checking which transit providers keep a customer's "two different upstreams" promise took most of the day on networks with hundreds of POPs; it is now several times faster.
+
+- As a cloud, you can now see which customers use your compute slots. Every cloud tenant shows the region where it holds its one slot, in the city panel, in the region's list of tenants running there (which now has a Drop button) and in the customers list. A region also says how many of its slots tenants hold and how many go to training runs; other customers hold none. (#491)
+
+- An AI training run you can't take now lists every reason at once, such as compute slots or power in each region, so you no longer fix one only to find the next. (#490)
+
+- With Dave at the sales desk, giant offers now still reach you, so "Sign a giant" can be done without firing him. Dave doesn't bring, sign or decline them: the deal says it's too big for him, and you sign it yourself. (#493)
+
+- The NOC dashboard keeps up a little better on big networks while the game runs. The Connections tab redraws about a quarter faster, and the other tabs no longer work out the Traffic tab's table every day.
+
+- The intern's "Light more fiber" order now lights one more optic on fiber whose capacity you sold out as managed waves, so the fiber carries your own traffic again instead of staying offline. (#487)
+
+- As a cloud, the networks list now shows the share of traffic you actually send to each network. Your users reach you through their home ISPs, so content networks like Goggle get almost nothing from a cloud, and the list no longer claims 6% for them while their peering desk says you send 0. (#486)
+
+- New waves can no longer be bought on a cable that is cut. Until the repair is done, the wave sheet shows every size on that cable as sold out, and the waves already on it can't be upgraded; other cables on the route still sell. (#489)
+
+- Multimode servers now also let in the game served from its own `seriesoftubes://game` address.
+
+## [5.6.0] — 2026-11-25
+
+- Series of Tubes now speaks Japanese and Korean. The game follows your browser's language the first time, and you can switch under Settings or on the title screen. Acronyms like POP, IX and PNI and the networks' pun names stay as they are, the way they appear everywhere else in the game.
+
+- The game loads faster, especially on phones: the page is about a quarter smaller to download.
+
+- The first tap after opening the game answers sooner. The map no longer repaints the whole world twice in the first second for nothing, sound is set up before you tap, and work done ahead in quiet frames stops for your taps more often.
+
+- Running more cloud regions than your level allows now costs at most twice the plain price. Each region past the line still adds 25% to the running cost of every region, but it stops at +100%, so a big cloud no longer pays hundreds of percent more.
+
+- A network's peering policy (Open, Selective, Restrictive, Paid) now shows in your language in the network lists, and the date in the top bar no longer flashes in English before a game starts.
+
+- The game's fonts now come from seriesoftub.es itself instead of Google Fonts. The first screen shows sooner, and opening the game no longer contacts Google.
+
+- Screen readers now announce every window by its title, starting with the title screen. Before, they only said "dialog".
+
+- Screen readers and voice control now name the cash button as it reads on screen.
+
+- Search results for the game now describe what you do in it. The text search engines show under the link no longer trails off into "needs JavaScript".
 
 ## [5.5.0] — 2026-11-25
 
