@@ -30,6 +30,10 @@ function bazRoutes(D,all){if(!D.rows.length)return bazEmpty();const f=UI.bazFilt
   let h=`<div class="bz-bar2"><div class="bz-cg"><span class="bz-cl">${tr('common.show')}</span>${bazChips('bazFilt',kind?[...BAZ_FILT,f]:BAZ_FILT,f,FL)}</div>`
     +`<div class="bz-cg"><span class="bz-cl">${tr('pie.gs_sort')}</span>${bazChips('bazSort',BAZ_SORT,so,{mo:tr('market.so_mo'),held:tr('market.so_held'),val:tr('common.demand'),heat:tr('market.so_heat'),name:tr('common.name')})}</div></div>`;
   h+=`<div class="bz-lg" aria-hidden="true"><span>${tr('market.lg_chips')}</span><span class="bz-ch ok">${tr('market.selling')}</span><span class="bz-ch bad">⚠ ${tr('market.f_bad')}</span><span class="bz-ch idle">${tr('market.lg_idle')}</span><span class="bz-ch off">${tr('market.not_selling')}</span></div>`;
+  // One switch for every route (#344): on while the broker trades on all of them.
+  {const ks=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),off=[...ks].filter(k=>S.cm.off[k]).length,on=!off;
+   h+=`<div class="bz-pr bz-all${on?' on':''}"><div class="bz-pn"><b>${tr('market.all_routes')}</b><div class="meta">${off?trn('market.n_of_m_left_alone',off,{m:ks.size}):trn('market.trading_on_all_n',ks.size)}</div></div>`
+     +`<button class="bz-sw${on?' on':''}" role="switch" aria-checked="${on}" data-act="mktRouteAll" data-args='{"v":${on?0:1}}' aria-label="${esc(tr('market.all_routes'))}"><span class="bz-swt">${on?tr('market.all_on'):tr('market.all_not')}</span><span class="bz-swk" aria-hidden="true"></span></button></div>`;}
   if(!rs.length)return h+`<p class="empty">${tr('market.none_match')}</p>`;
   h+=`<div class="bz-rl">${rs.slice(0,n).map(x=>bazCard(x,D,all||UI.bazOpen===x.k)).join('')}</div>`;
   if(rs.length>n)h+=`<div class="btns bz-more">${btn(trn('market.n_more_routes',Math.min(BAZ_PG,rs.length-n)),'bazMore',{},'ghost sm')}</div>`;
@@ -69,8 +73,10 @@ function bazCardBody(x,D,sh){const r=x.r,C=S.cm,o=x.o||{},m=mkt()*cmCut(),k=x.k,
 /* What the broker sells everywhere: three quick setups, the share kept back, then a row per product with its switch
    and, while it is on, the demand it lists from and its floor. The "?" unfolds what the product is. */
 function bazProducts(D){const C=S.cm,q=k=>`<button class="bz-q${UI.bazHelp===k?' on':''}" data-act="bazHelp" data-args='{"p":"${k}"}' aria-expanded="${UI.bazHelp===k}" aria-label="${esc(tr('market.what'))}" title="${esc(tr('market.what'))}">?</button>`;
-  const pre=(v,l,d,cls)=>`<button class="bz-pre ${cls}" data-act="mktPreset" data-args='{"v":"${v}"}'><b>${l}</b><small>${d}</small></button>`;
-  let h=`<div class="bz-pres">${pre('all',tr('market.pre_all'),tr('market.pre_all_d'),'go')}${pre('careful',tr('market.pre_careful'),tr('market.pre_careful_d'),'')}${pre('stop',tr('market.pre_stop'),tr('market.pre_stop_d'),'stop')}</div>`;
+  // The quick setup the products are on now is the lit one; none is after a product was changed by hand.
+  const cur=Object.keys(CM_PRESET).find(v=>CM_P.every(p=>{const a=C.p[p],b=CM_PRESET[v](p);return a.on===b.on&&a.min===b.min&&a.floor===b.floor;}));
+  const pre=(v,l,d)=>`<button class="bz-pre${cur===v?' on':''}" data-act="mktPreset" data-args='{"v":"${v}"}' aria-pressed="${cur===v}"><b>${l}</b><small>${d}</small></button>`;
+  let h=`<div class="bz-pres">${pre('all',tr('market.pre_all'),tr('market.pre_all_d'))}${pre('careful',tr('market.pre_careful'),tr('market.pre_careful_d'))}${pre('stop',tr('market.pre_stop'),tr('market.pre_stop_d'))}</div>`;
   h+=`<div class="bz-pr hold"><div class="bz-pn"><b>${tr('market.hold')}</b>${q('hold')}</div><label class="bz-f"><span>${tr('market.hold_s')}</span>${bazSel('mktHold',{},CM_HOLD.map(v=>[String(v),v+'%']),String(C.hold),tr('market.hold'))}</label>${UI.bazHelp==='hold'?`<p class="bz-pd">${tr('market.hold_d')}</p>`:''}</div>`;
   h+=CM_P.map(p=>{const c=C.p[p],sold=D.rows.reduce((a,x)=>a+x.ps.find(y=>y.p===p).s,0),want=D.rows.filter(x=>{const y=x.ps.find(z=>z.p===p);return y.D>=c.min&&Math.round(y.D-y.s)>=1;}).length;
     return `<div class="bz-pr${c.on?' on':''}"><div class="bz-pn"><b>${tr(CM_NAME[p])}</b>${q(p)}<div class="meta">${tr('market.prod_meta',{sold,n:want,of:D.rows.length})}</div></div>`

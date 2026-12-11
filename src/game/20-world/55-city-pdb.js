@@ -57,6 +57,7 @@ const CITY_PDB={
  bko:[2,2,11],
  blr:[14,104,6412],
  bna:[7,35,33300], // est.
+ bnd:[0,1,950], // est.
  bne:[21,277,3196],
  bod:[1,29,2249],
  bog:[16,195,598],
@@ -303,6 +304,7 @@ const CITY_PDB={
  pek:[10,15,6717],
  per:[12,248,3196],
  phe:[1,3,3196], // est.: one carrier-neutral facility
+ phl:[18,128,33300],
  phx:[26,279,33300],
  pir:[0,0,33300], // est.
  pkc:[1,2,6683], // est.
@@ -396,6 +398,7 @@ const CITY_PDB={
  tlh:[1,3,33300], // est.
  tll:[7,80,256],
  tls:[1,18,2249],
+ tlv:[14,120,454], // est. (Petah Tikva and Tel Aviv: the MED-1 towers and friends)
  tms:[0,0,2], // est.
  tnr:[1,4,25], // est.
  tok:[58,917,1330],

@@ -22,7 +22,8 @@ Read these before larger changes:
 ```bash
 npm ci                       # once: installs jsdom for the tests
 npm run dev                  # play while developing: http://localhost:8080, reloads on save (--host to share)
-npm test                     # node:test + jsdom, every tests/*.test.js, must stay green
+npm test                     # node:test + jsdom, the fast tier (every tests/*.test.js but *.slow), must stay green
+npm test -- --slow           # the slow tier: played games, fuzzing, routing equivalence, timing (nightly and releases)
 node scripts/i18n-check.js   # must report "0 missing, 0 unused, 0 broken" (and sorted dictionaries)
 node scripts/i18n-add.js FILE.json   # add/change/remove translations (see `add-strings`)
 npm run build                # builds _site/ for GitHub Pages (assembles src/, stamps version, bakes release notes)
@@ -44,9 +45,11 @@ npm run mcp                  # the game as a local MCP server for AI clients, st
 - **No runtime cost for structure.** The page ships as one assembled `index.html`. Organise code
   into files under `src/` freely (build time is cheap), but never in a way that adds requests or
   work to page load or to the game loop.
-- **Git:** work on `main`, no branches. Commits are authored and committed as
-  `Frederic Jung <frederic@jc-ix.net>`. Never add `Co-Authored-By`, `Claude-Session`
-  or any other attribution trailers.
+- **Git:** work on `main`, no branches. Commit as the person running the session: their own
+  `git config user.name`/`user.email`, never someone else's name, and never set or override the
+  identity yourself (no `-c user.*`, `--author` or `GIT_AUTHOR_*`). If no identity is configured,
+  ask the person for theirs. Never add `Co-Authored-By`, `Claude-Session` or any other
+  attribution trailers.
 - **Releases only when Frederic says so.** Never bump the version on your own: push finished
   work with its CHANGELOG bullets under `## [Unreleased]` and say it is ready. When he asks
   for a release, follow the `release` skill: small fixes get a patch (`x.y.Z`), features a
@@ -73,9 +76,10 @@ npm run mcp                  # the game as a local MCP server for AI clients, st
   fixture against `main` (`npm run perf -- --base-ref origin/main`, see the `performance` skill),
   and the numbers go into the PR and into your summary. Every PR also gets them as a comment from
   CI. Anything slower needs a reason or a fix.
-- **Tests come with features.** Add or extend a test in `tests/` for every feature or
-  fix (a new feature gets its own `tests/<feature>.test.js`). Tests are seeded, so they must not
-  depend on luck.
+- **Tests come with features, sparingly.** Add or extend a test for every feature or fix, in the
+  topic suite it belongs to (`tests/<topic>-N.test.js`, see `write-tests`); a new file only for a
+  new system. One test of the behaviour beats five of its variants: no wording, layout or timing
+  pins. Tests are seeded, so they must not depend on luck.
 - **CHANGELOG style:** plain English, written for players, one bullet per change,
   issue numbers in parentheses like `(#37)`. No internal names, no jokes explained. The CHANGELOG
   is the one file every change touches; conflicts there are expected (keep both bullets).

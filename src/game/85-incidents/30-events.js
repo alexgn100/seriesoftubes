@@ -3,9 +3,18 @@
 let EV_DEFER=null;
 const evRoute=()=>{if(EV_DEFER)EV_DEFER.n++;else compute();};
 function* eventRun(){const k={n:0};EV_DEFER=k;try{fireEvent();}finally{EV_DEFER=null;}for(let i=0;i<k.n;i++)yield;}
+/* The seas where one ship cuts several cables at once, and the box ([west,south,east,north]) the damage is in: on a
+   branched cable only the segments in the box are cut (segsIn(), 65-cut-units.js), a flat cable goes whole. */
+// The Red Sea box ends at Bab-el-Mandeb (43.6°E): branching units just outside it in the Gulf of Aden are not cut.
+const EV_SEAS={redsea:{cab:['twoaf','smw6','peace','aae','eig','eassy'],box:[32,12,43.6,30]},baltic:{cab:['clion','havf','danice'],box:[9.5,53.5,31,66]}};
+// The cut units in the sea that carry one of your working links, and those links.
+function seaHit(sea){const cs=[...new Set(S.links.filter(l=>l.cable&&sea.cab.includes(l.cable)&&!(l.cut>S.day)).map(l=>l.cable))];
+  const us=cs.flatMap(c=>{const u=segsIn(c,sea.box);return u.length?u:['cab:'+c];}).filter(u=>S.links.some(l=>cutHits(l,u)&&!(l.cut>S.day)));
+  return {us,hit:S.links.filter(l=>!(l.cut>S.day)&&us.some(u=>cutHits(l,u)))};}
+function seaCut(us,dur,en){for(const u of us){S.links.filter(l=>cutHits(l,u)).forEach(l=>l.cut=Math.max(l.cut||0,S.day+dur));addInc({type:'redsea',ref:u,until:S.day+dur,msg:tr(en)+cutNote(u),cost:0},en);}}
 function fireEvent(){
   const opts=['viral','price','grant'];
-  if(S.day>50)opts.push('sanction','tariff','hijack','landban','shutdown','redsea','baltic');
+  if(S.day>50)opts.push('sanction','tariff','hijack','landban','shutdown','redsea','baltic',...geoEvents());
   // Without a market (Change Freeze), no shortages and no trade war on optics.
   if(!rule('market')&&opts.includes('tariff'))opts.splice(opts.indexOf('tariff'),1);
   if(S.day>HW_FREE&&!hwShock()&&rule('market'))opts.push('hwshock');
@@ -40,17 +49,20 @@ function fireEvent(){
   if(e==='hijack'){const nh=NETS.map(n=>n.id).filter(()=>Math.random()<0.6),old=S.ev.rpki&&S.ev.rpki.until>S.day?S.ev.rpki:null;S.ev.rpki=old?{until:Math.max(old.until,S.day+1),nets:[...new Set(old.nets.concat(nh))]}:{until:S.day+1,nets:nh};addInc({type:'hijack',ref:'rpki',until:S.day+1,msg:tr('events.a_big_isp_fat_fingered_your'),cost:1500,fix:tr('events.call_everyone_you_know')});toast(tr('events.bgp_hijack_someone_else_is'),'bad');sfx('alert');return;}
   if(e==='landban'){const lc=[...new Set(CABLE_PAIRS.flatMap(c=>[c.a,c.b]))];const c=pick(lc);S.ev.landban={city:c,until:S.day+45};toast(tr('events.landing_permit_dispute_in_city_two',{city:CITY[c].name}),'bad');return;}
   if(e==='shutdown'){const ps=Object.keys(S.pops).filter(c=>c!==S.home);if(!ps.length)return;const c=pick(ps);S.pops[c].down=Math.max(S.pops[c].down||0,S.day+1);addInc({type:'shutdown',ref:c,until:S.day+1,msg:tr('events.regulators_ordered_every_network_in',{city:CITY[c].name}),cost:0});hsSoloSoft(S.inc[S.inc.length-1]);toast(tr('events.ordered_offline_in_city_a_government',{city:CITY[c].name}),'bad');sfx('alert');return;}
+  if(e==='geoshut'){geoShutdown();return;}
+  if(e==='strait'){geoStrait();return;}
+  if(e==='hormuz'){geoHormuz();return;}
   if(e==='typhoon'){const c=pick(['mnl','ceb','hkg','tok','icn','sha','jkt'].filter(x=>S.pops[x])),p=S.pops[c],nm=pick([tr('common.typhoon_bandwidth'),tr('common.typhoon_latency'),tr('common.typhoon_jitter'),tr('events.typhoon_packet_loss')]);
     if(p.gen){S.stats.survived++;toast(tr('events.name_hits_city_the_grid_is',{name:nm,city:CITY[c].name}),'good');sfx('alert');return;}
     p.down=Math.max(p.down||0,S.day+2);addInc({type:'power',ref:c,until:p.down,msg:tr('events.name_knocked_out_power_in_city',{name:nm,city:CITY[c].name}),cost:7000,fix:tr('incidents.rent_a_generator')});hsSoloSoft(S.inc[S.inc.length-1]);toast(tr('events.name_hits_city_power_is_out',{name:nm,city:CITY[c].name}),'bad');sfx('alert');evRoute();return;}
   if(e==='runet'){S.ev.runet=S.day+1;toast(tr('events.sovereign_internet_drill_moscow'),'bad');sfx('alert');evRoute();return;}
-  if(e==='baltic'){const BAL=['clion','havf','danice'];const hit=S.links.filter(l=>l.cable&&BAL.includes(l.cable)&&!(l.cut>S.day));
+  if(e==='baltic'){const {us,hit}=seaHit(EV_SEAS.baltic);
     if(!hit.length){toast(tr('events.baltic_cable_damaged_a_cargo_ship'),'good');return;}
-    const dur=15+Math.floor(Math.random()*15),en=N_('events.a_cargo_ship_dragged_its_anchor');for(const tk of new Set(hit.map(l=>l.trench||l.id))){S.links.filter(l=>(l.trench||l.id)===tk).forEach(l=>l.cut=Math.max(l.cut||0,S.day+dur));addInc({type:'redsea',ref:tk,until:S.day+dur,msg:tr(en),cost:0},en);}
+    const dur=15+Math.floor(Math.random()*15);seaCut(us,dur,N_('events.a_cargo_ship_dragged_its_anchor'));
     toast(tr('events.baltic_cable_damaged_n_of_your',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();return;}
-  if(e==='redsea'){const RED=['twoaf','smw6','peace','aae','eig','eassy'];const hit=S.links.filter(l=>l.cable&&RED.includes(l.cable)&&!(l.cut>S.day));
+  if(e==='redsea'){const {us,hit}=seaHit(EV_SEAS.redsea);
     if(!hit.length){toast(tr('events.cables_cut_in_the_red_sea'),'good');return;}
-    const dur=20+Math.floor(Math.random()*15),en=N_('events.a_ship_drifting_without_power');for(const tk of new Set(hit.map(l=>l.trench||l.id))){S.links.filter(l=>(l.trench||l.id)===tk).forEach(l=>l.cut=Math.max(l.cut||0,S.day+dur));addInc({type:'redsea',ref:tk,until:S.day+dur,msg:tr(en),cost:0},en);}
+    const dur=20+Math.floor(Math.random()*15);seaCut(us,dur,N_('events.a_ship_drifting_without_power'));
     toast(tr('events.cables_cut_in_the_red_sea_03e8',{n:hit.length,d:dur}),'bad');sfx('alert');evRoute();return;}
   if(e==='golden'){S.ev.golden=S.day+7;toast(tr('events.golden_week_demand_in_mainland_china'),'');return;}
   if(e==='gfw'){S.ev.gfw=S.day+10;toast(tr('events.border_stricter_loss_p',{p:Math.round(gfwLoss(false,true)*100),n:10}),'bad');sfx('alert');return;}

@@ -7,7 +7,7 @@ Object.assign(ACT,{
  listMore:({k})=>{if(!['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos'].includes(k))return;UI.listN=UI.listN||{};UI.listN[k]=listN(k)+listPg(k);if(k==='nets'){renderLeft();return;}if(k==='pni'){renderPanel();return;}renderDash();},
  custF:({v})=>{UI.kf=UI.kf||{};UI.kf.f=v==='sad'?'sad':'';listReset('cust');renderDash();},
  custCity:({v})=>{UI.kf=UI.kf||{};UI.kf.city=isCity(v)?v:'';listReset('cust');renderDash();},
- custSort:({k})=>{if(!['mood','mo','name','city'].includes(k))return;listReset('cust');if(UI.custSort===k)UI.custDir=-(UI.custDir||1);else{UI.custSort=k;UI.custDir=k==='mo'?-1:1;}renderDash();},
+ custSort:({k})=>{if(!['mood','mo','bw','name','city'].includes(k))return;listReset('cust');if(UI.custSort===k)UI.custDir=-(UI.custDir||1);else{UI.custSort=k;UI.custDir=k==='mo'||k==='bw'?-1:1;}renderDash();},
  custOpen:({sad}={})=>{if(!S)return;UI.kf=sad?{f:'sad'}:{};UI.custHi=null;listReset('cust');UI.dtab='cust';const d=$('dash');d.hidden=false;renderDash();d.scrollTop=0;},
  popGo:({city})=>{if(!isCity(city)||!cityOn(city))return;$('dash').hidden=true;ACT.focusCity({city});},
  popsReg:({v})=>{UI.popF=UI.popF||{};UI.popF.reg=own(REG,v)?v:'';listReset('pops');renderDash();},
@@ -23,7 +23,7 @@ Object.assign(ACT,{
  rtrFs:({v})=>{UI.rtrF={...UI.rtrF,fs:['use','has','none'].includes(v)?v:''};listReset('routers');renderDash();},
  rtrReg:({v})=>{UI.rtrF={...UI.rtrF,reg:own(REG,v)?v:''};listReset('routers');renderDash();},
  infraCity:({v})=>{UI.infraCity=isCity(v)?v:'';listReset('links');renderDash();},
- infraSort:({w,k})=>{if((w!=='links'&&w!=='routers')||!['use','cap','name','ports','type','n','fs'].includes(k)||(w!=='routers'&&['ports','type','n','fs'].includes(k)))return;listReset(w);const I=UI.infraSort=UI.infraSort||{},o=I[w]||{},d0=k==='name'?1:-1;I[w]={k,d:(o.k||'use')===k?-(o.d||d0):d0};renderDash();},
+ infraSort:({w,k})=>{if((w!=='links'&&w!=='routers')||!['use','cap','name','route','ports','type','n','fs'].includes(k)||(w!=='routers'&&['ports','type','n','fs'].includes(k))||(w!=='links'&&k==='route'))return;listReset(w);const I=UI.infraSort=UI.infraSort||{},o=I[w]||{},d0=k==='name'||k==='route'?1:-1;I[w]={k,d:(o.k||'use')===k?-(o.d||d0):d0};renderDash();},
  connFor:({net})=>{if(!NET[net])return;UI.cf={net};ACT.connOpen();},
  connCancel:({k,id})=>{const r=conns().find(x=>x.k===k&&x.id===id);if(!r||r.mine)return;const key='cc:'+k+':'+id;if(UI.confirm!==key){UI.confirm=key;renderDash();return;}UI.confirm=null;
    if(k==='t')ACT.cancelTransit({id,ok:1});else if(k==='p')ACT.cancelPni({id,ok:1});else if(k==='ix')ACT.cancelIx({city:id,ok:1});else if(k==='c')ACT.rmCache({id});else{const [city,prov]=id.split('|');ACT.rmNni({city,prov});}renderDash();},
