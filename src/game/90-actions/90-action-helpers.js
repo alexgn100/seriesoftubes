@@ -25,9 +25,10 @@ function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_c
   return tr('action_helpers.city_is_off_the_map_small',{city:C.name,near:near?near.name:''});}
 // Why a city takes no exchange of your own. The reasons a POP would not fix come first.
 function foundIxWhy(c){const C=CITY[c];if(C.cn)return tr('link_panels.running_an_exchange_in_mainland');
-  if(S.myIx[c])return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[c].name),city:C.name});
-  // Outcast keeps you off the public one, so "take a port on it" would be wrong (#555). The rule itself is unchanged.
-  if(C.ix)return modeOn('outcast')?tr('action_helpers.outcast_ix_owns_city',{city:C.name,ix:esc(C.ix)}):tr('action_helpers.city_already_has_an_exchange_ix',{city:C.name,ix:esc(C.ix)});
+  {const x=myIxAt(c);if(x)return tr('action_helpers.you_already_run_ix_in_city',{ix:esc(S.myIx[x].name),city:C.name});}
+  // Outcast keeps you off the public one and out of competing with it (#555): its exchanges are the mode's wall.
+  // Elsewhere a city with an exchange takes a rival of yours (#422).
+  if(C.ix&&modeOn('outcast'))return tr('action_helpers.outcast_ix_owns_city',{city:C.name,ix:esc(C.ix)});
   return S.pops[c]?'':tr('action_helpers.you_have_no_pop_in_city_build',{city:C.name});}
 /* Optics you unplug go on a spares shelf instead of in the bin (#45): the next channel of that type uses a spare
    for free (only the regen sites' transponders are new), or you sell it on eBuy for part of the price. */
@@ -56,7 +57,7 @@ function bbCost(c){return 15000+CITY[c].P*20;}
 /* A click that changes nothing routing reads (the log, offers, cash, names, settings…) keeps the routing it has:
    compute() gives the same R again for the same state (tests/route-cache.slow.test.js), so it is skipped. The key is the save
    without the fields routing never reads (tests/route-skip checks each one); any other change routes again. */
-const RK_SKIP=new Set(['name','log','offers','usedNames','stats','cash','seen','tut','ach','achP','won','loanOffers','loanStrikes','uiSpeed','cam','richTold','demo','nextEvent','nextFail','done','confReg','auNews','calV','solWon','seatOff','chartSet','t1Now','ltv','capDeal','auV','pdeskRep','sv','ddosLog']);
+const RK_SKIP=new Set(['name','log','offers','usedNames','stats','cash','seen','tut','ach','achP','won','loanOffers','loanStrikes','uiSpeed','cam','richTold','demo','nextEvent','nextFail','done','confReg','auNews','calV','solWon','seatOff','chartSet','t1Now','ltv','capDeal','auV','pdeskRep','sv','ddosLog','wr']);
 function routeKey(){const o={};for(const k in S)if(!RK_SKIP.has(k))o[k]=S[k];return JSON.stringify(o);}
 function routeIfChanged(){const k=S&&!pzOn()?routeKey():null;if(k&&k===UI.rk&&R===UI.rkR)return false;compute();UI.rk=k;UI.rkR=R;return true;}
 function after(){if(pzOn()){pzAfter();return;}NOC.dirty=true;if(S)purgeInc();routeIfChanged();checkGoals();renderAll();if(S&&!$('dash').hidden)renderDash();save();}

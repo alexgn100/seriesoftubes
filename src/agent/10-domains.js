@@ -42,6 +42,8 @@ const API_DOMAINS={
   // The optical engineering team (optxHire, optxMode…).
   optxSize:{table:'OPTX',kind:'key'},
   optxMode:{kind:'enum',values:['ask','auto']},
+  // Pie staff (pstHire, pstSwap).
+  pstWho:{table:'PST',kind:'key'},
   opsPopKind:{kind:'enum',values:()=>OPS_POP.slice()},
   opsTplKey:{kind:'enum',values:()=>OPS_TPL.slice()},
   // The three POP standards (#315).
@@ -66,7 +68,7 @@ const API_DOMAINS={
   leftTab:{kind:'enum',values:['goals','deals','noc','nets']},
   dealsFilter:{kind:'enum',values:['all','ready','work']},
   logKind:{kind:'enum',values:['all','bad','good','goal','info']},
-  leftFold:{kind:'enum',values:['done','badges','hot','slow','ports','hsal','hsmore','hsoff']},
+  leftFold:{kind:'enum',values:['done','badges','hot','slow','starve','ports','hsal','hsmore','hsoff']},
   netFilter:{kind:'enum',values:['all','out']},
   pniFilter:{kind:'enum',values:['all','t','worth','pni']},
   listPage:{kind:'enum',values:['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos']},

@@ -13,8 +13,9 @@ const noTransitIn=c=>{const x=S&&S.scn&&S.scn.rules&&S.scn.rules.noTransitIn;ret
    wherever you buy it: the Hong Kong price. */
 const premCity=(n,c)=>!!n.premium&&!!n.premAt&&n.premAt.includes(c),premOnlyAt=(n,c)=>!!n.premOnly&&n.premOnly.includes(c);
 const premOn=t=>!!t.premium&&!!NET[t.net]&&premCity(NET[t.net],t.city);
-// What a port costs per Gbps and month before the commit: the premium crossing at Hong Kong prices, anything else at the city's.
-const transitPerG=(n,c,prem)=>prem&&premCity(n,c)?n.price*n.premium*netMult(n,'hkg'):n.price*netMult(n,c);
+// A carrier's list price per Gbps and month at 100G of volume (txVol() moves it with yours): the premium crossing at Hong
+// Kong prices, anything else at the city's.
+const transitPerG=(n,c,prem)=>prem&&premCity(n,c)?txMul('hkg')*n.price*n.premium*netMult(n,'hkg'):txMul(c)*n.price*netMult(n,c);
 // Exchange lists are fixed once the page has loaded, so each is looked up through a Set built on first use.
 const IX_SET=new WeakMap(),inIxList=(a,c)=>{let s=IX_SET.get(a);if(!s)IX_SET.set(a,s=new Set(a));return s.has(c);};
 const onIx=(n,c)=>CITY[c].au&&n.auIx?inIxList(n.auIx,c):n.ix==='ALL'||Array.isArray(n.ix)&&inIxList(n.ix,c);
@@ -31,7 +32,8 @@ function pniLagMax(c){const p=S.pops[c];return Math.min(PNI_LAG_MAX,PNI_LAG_RT*(
 function lagCap(g,n){n=n||1;return g*n*(n>1?0.95:1);}
 function lagName(tier,n){return (n||1)>1?`${n}×${PORT[tier].n} LAG`:tr('common.port_port',{port:PORT[tier].n});}
 // Networks that would join an exchange you run: in the city or its region, not yet members, never a Tier 1.
-function myIxCands(c){const m=S.myIx[c];return m?NETS.filter(n=>n.type!=='t1'&&!m.members.includes(n.id)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg))):[];}
+// A rival exchange (22-rival-ix.js) gets the big content networks only once RIVIX_BIG_AT others have joined.
+function myIxCands(x){const m=S.myIx[x],c=ixCity(x),big=ixRiv(x)&&!!m&&m.members.length<RIVIX_BIG_AT;return m?NETS.filter(n=>n.type!=='t1'&&!m.members.includes(n.id)&&!(big&&n.share>=RIVIX_BIG)&&(n.pops.includes(c)||n.pops.some(p=>CITY[p].reg===CITY[c].reg))):[];}
 function ixCap(c){return ixLagF(c)*(S.myIx[c]?myFab(c).g*(myIxLive(c)?1:0):liveCap(PORT[S.ixp[c]].g,ixCity(c),(S.ixSite||{})[c],(S.ixn||{})[c])*(isRemote(c)?REMOTE_CAP:1));}
 function ixSessions(c){
   const s=new Set(); if(S.ixp[c]===undefined)return s;

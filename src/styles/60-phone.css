@@ -228,10 +228,38 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   .btns.tcta{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))}.btns.tcta .b.big{grid-column:auto;font-size:16px;padding:4px 8px 3px}
   .mhead .helph{font-size:17px;flex:0 1 auto;min-width:0}.mhead .helpq{order:1;flex:1 1 140px;width:auto;margin:0}.mhead .x{order:2;margin-left:0}
 }
+/* The title's steps on a phone: full-screen sheets, Start or Next pinned at the bottom. */
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+  #modal .card:has(>.tstep){height:calc(100% - env(safe-area-inset-top,0px) - 8px);display:flex;flex-direction:column}
+  .tstep{display:flex;flex-direction:column;flex:1 0 auto}#modal .tstep .btns.tgo{margin-top:auto !important}
+  .tstep h2{font-size:25px;margin:8px 0 6px}
+  .door.tbuild{padding:11px 13px 10px}.door.tbuild i{font-size:28px}.door.tbuild b{font-size:23px}.door.tbuild span{font-size:13px}
+  .tco .cht span{font-size:12.5px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .tcos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}.tcos .chopt{margin-top:6px}
+  .tlvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}.tlv{padding:8px 10px;flex-direction:column;gap:6px}.tlvi{width:38px;height:38px;font-size:20px}
+  .thome{flex-direction:row}.thome .door.tbuild{flex:1 1 50%}.thome .doors{flex:1 1 50%;margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tstep h2{font-size:21px;margin:4px 0}
+}
 @media (max-width:380px){.title-art h1{font-size:28px}.title-art svg{width:40px;height:40px}.btns.tcta .b{font-size:11.5px}}
 /* The start screen's install pitch: a small × on the card, and the one line that replaces it after a few visits. */
 .icard:has(>.ix){position:relative;margin-top:12px}.icard .ix{position:absolute;top:-9px;right:-7px;width:26px;height:26px;min-width:0;padding:0;font-size:16px;line-height:1;margin:0}
 .iline{margin:4px 0 6px}.iline .lnk{background:none;border:0;padding:6px 0;font:700 13px inherit;font-family:inherit;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* The App Store badge: the real app's icon on a navy pill, outlined like the game's buttons (iPhone and iPad, outside the app). */
+.asbadge{display:inline-flex;align-items:center;gap:8px;flex:none;padding:5px 14px 5px 5px;border:2.5px solid var(--edge);border-radius:14px;background:#1E2640;color:#fff;text-decoration:none;box-shadow:0 3px 0 var(--edge);line-height:1.05;transition:transform .08s}
+.asbadge:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.asbadge img{width:34px;height:34px;border-radius:9px;display:block}
+.asbadge small{display:block;font-size:10.5px;font-weight:700;color:#C9D3F2;white-space:nowrap}
+.asbadge b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.asbadge.sm{padding:4px 10px 4px 4px;border-radius:12px}.asbadge.sm img{width:28px;height:28px;border-radius:7px}.asbadge.sm b{font-size:15px}.asbadge.sm small{font-size:9.5px}
+.asbadge.big{padding:7px 22px 7px 7px;border-radius:16px}.asbadge.big img{width:46px;height:46px;border-radius:11px}.asbadge.big b{font-size:24px}.asbadge.big small{font-size:12px}
+.ascta{display:flex;justify-content:center;margin:12px 0 6px}
+.ascard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.ascard .asicon{width:52px;height:52px;border-radius:13px;border:2px solid var(--edge);flex:none}.ascard .grow{flex:1 1 200px}.ascard .asbadge{margin-left:auto}
+.ascard .nm{font-weight:800}.ascard .meta{font-size:12.5px;line-height:1.3}
+.ishome{margin:6px 0 0;font-size:13.5px}.ishome summary{cursor:pointer;font-weight:700;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;padding:6px 0;list-style-position:inside}
+.iline a.lnk{display:inline-block;padding:6px 0;font:700 13px inherit;font-family:inherit;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.mplug.asplug img{width:26px;height:26px;border-radius:7px;display:block;margin:0 auto}
 /* Four words-long buttons do not fit side by side on a narrow phone in every language: two by two, each label whole. */
 @media (max-width:400px) and (orientation:portrait){.btns.tcta{grid-template-columns:repeat(2,minmax(0,1fr))}.btns.tcta .b{font-size:12px;min-height:32px}}
 /* How to play's three link cards stay one row on a phone. */
@@ -379,4 +407,53 @@ button,.chip,.b,a{touch-action:manipulation;-webkit-tap-highlight-color:transpar
   #modal .card{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   #dash>.card{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
   #left.full,#panel.full{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+}
+/* Scrub Shift's War Room (47-scrub-shift.css): a full-height sheet over the tab bar, its handle drops it to a peek of the
+   header so the glowing POPs on the map show; on its side, a sheet on the right with the map beside it. */
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+  #wrBox{top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;border-bottom:0;box-shadow:0 -3px 0 var(--edge);z-index:10;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #wrBox.peek{top:auto}
+  #wrBox.peek .wrtabs,#wrBox.peek .wrbody,#wrBox.peek .wrfoot,#wrBox.peek .wrtut{display:none}
+  .wrgrab{display:block;flex:none;height:18px;width:100%;border:0;background:#FFF1F3;cursor:pointer;position:relative;padding:0}
+  .wrgrab i{position:absolute;left:50%;top:6px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:var(--ink2)}
+  /* one dense header: a two-line title beside 40 px buttons, one row of stats with the mood as a face, the chat on one line */
+  .wrhead{padding:0 8px 6px}
+  .wrtitle{align-items:center;gap:6px}
+  .wrtitle .eyebrow{font-size:10px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrtitle h3{font-size:15px;line-height:1.25}
+  .wrctl .b.sm{min-width:40px;min-height:40px;padding:2px 6px}
+  .wrctl .wrspd{min-width:46px;font-variant-numeric:tabular-nums}
+  .wrctl span.wrgp{min-height:36px;padding:0 8px;box-sizing:border-box}.wrctl span.wrgp .wrgpl{display:none}
+  .wrstats{grid-template-columns:1.3fr .9fr 1.15fr .8fr 40px;gap:4px;margin-top:4px}
+  .wrst{padding:1px 5px 2px;border-radius:8px}.wrst b{font-size:14px}.wrst .lbl{font-size:8.5px;letter-spacing:.04em}.wrst small,.wrmt{display:none}
+  .wratk .lbl{display:none}.wratk{justify-content:center;align-items:center;padding:0}.wratk b{font-size:19px;line-height:1}
+  .wrtick{font-size:12px;margin-top:4px;padding:4px 8px;min-height:28px}.wrtick>span{display:block;white-space:nowrap;text-overflow:ellipsis}
+  /* the lesson: the first line of the tab's content, one line until tapped (focus opens it), held at the top while the tab scrolls */
+  .wrtut.ph{margin:-8px -10px 8px;padding:0 4px 0 10px;gap:6px;font-size:12.5px;border-bottom-width:2px;position:sticky;top:-8px;z-index:2}
+  .wrtut.ph .wrtut-t{line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;outline:0}
+  .wrtut.ph .wrtut-t:focus{white-space:normal;line-height:1.3;padding:6px 0}
+  .wrtut.ph .b{min-height:40px;min-width:40px;padding:2px 8px}
+  .wrtabs{padding:4px 8px 0}.wrtabs button{font-size:12.5px;padding:3px 8px 2px;min-height:40px}
+  .wrbody{padding:8px 10px 12px}
+  .wrchip{min-height:34px;justify-content:center}
+  .wrchips.wrscr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px 3px}.wrchips.wrscr .wrchip{flex:none}
+  .wrrow{grid-template-columns:minmax(70px,1.1fr) minmax(36px,.7fr) auto 22px;gap:6px;min-height:40px;padding:4px 6px}
+  .wrcon{height:clamp(140px,34vh,300px);font-size:11.5px}
+  .wrtype input.t{min-height:38px;font-size:16px}
+  .wrsw .b{min-height:34px}
+  .wrfoot{padding:6px 10px}
+  #wrPill{top:auto;bottom:calc(var(--tabbar) + 12px)}
+  .wrstamp{width:76px;height:76px;font-size:40px}.wrjoke{font-size:15px}
+}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse),(orientation:landscape) and (max-width:760px) and (max-height:500px){
+  #wrBox{top:0;bottom:0;left:auto;right:0;width:min(560px,64%);border-radius:18px 0 0 0;border-right:0;box-shadow:-3px 0 0 var(--edge);padding-right:env(safe-area-inset-right,0px)}
+  #wrBox.peek{top:0}
+  #wrBox.peek .wrtabs,#wrBox.peek .wrbody,#wrBox.peek .wrfoot,#wrBox.peek .wrtut{display:revert}
+  .wrgrab{display:none}
+  .wrhead{padding:4px 8px 5px}
+  .wrtick{display:none}
+  .wrtut.ph{position:static}
+  .wrarm{display:flex;align-items:center;gap:8px}.wrarm p{margin:0;font-size:12px;flex:1 1 auto;min-width:0}.wrarm .btns{flex:none}
+  .wrcon{height:clamp(84px,calc(100vh - 276px),220px)}
+  #wrPill{bottom:12px;left:calc(50% + var(--rail) / 2)}
 }

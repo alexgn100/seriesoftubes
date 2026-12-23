@@ -22,7 +22,8 @@ test('the facade is inert until called, and listens to the game only during a ca
   assert.equal(a.ev('spend.name'), 'spend', 'and spend()');
   assert.equal(a.ev('API_TOASTS.depth'), 0);
   assert.deepEqual(JSON.parse(a.ev('JSON.stringify(TUBES.tools)')).sort(), ['act', 'actions', 'advance', 'catalog', 'city', 'classes', 'click', 'clock', 'find',
-    'hot_spots', 'network', 'open_link', 'panel', 'peering_check', 'results', 'schema', 'screen', 'since', 'state', 'status', 'traceroute', 'ui'].sort());
+    'hot_spots', 'network', 'open_link', 'panel', 'peering_check', 'results', 'schema', 'screen', 'since', 'state', 'status', 'traceroute', 'ui',
+    'war_room', 'war_room_run'].sort());
   // Before a game there is a contract to read, and nothing else.
   assert.ok(a.ev("TUBES.call('schema',{section:'commands'}).buildPop"));
   assert.throws(() => a.ev("TUBES.call('status',{})"), /No game is running/);
@@ -136,7 +137,7 @@ test('the clock buttons set the pace, or give the clock to the agent, and are re
 
 test('the game\'s preferences stay exactly as they are', () => {
   const a = agent();
-  assert.deepEqual(Object.keys(a.ev('PREF_DEF')).sort(), ['warnUnhappy']);
+  assert.deepEqual(Object.keys(a.ev('PREF_DEF')).sort(), ['rvNet', 'warnUnhappy']);
   a.ev("ACT.prefSet({v:'warnUnhappy:0'})");
   assert.equal(a.ev('PREFS.warnUnhappy'), false);
   a.ev("ACT.prefSet({v:'agent:1'})");
@@ -664,7 +665,7 @@ test('saves go out and come back, and a bug report save loads as the game loads 
 test('only game actions: files, slots, settings and the clock stay out of reach', () => {
   const s = createSession(), T = tools(s);
   const acts = T('actions');
-  assert.ok(acts.includes('buyTransit(city,net,tier)'), 'with their arguments');
+  assert.ok(acts.includes('buyTransit(city,net,tier,term?)'), 'with their arguments');
   assert.ok(acts.includes('pni(city,net,tier)'));
   for (const no of ['slotDel', 'exportSave', 'importPick', 'langSet', 'speed', 'resetAsk']) assert.ok(!acts.some((a) => a.split('(')[0] === no), no);
   assert.throws(() => T('act', { action: 'slotDelGo' }), /not available/);
@@ -692,6 +693,46 @@ test('a running clock: days pass on their own, advance is refused and wait reads
   await assert.rejects(T2('wait', { days: 1 }), /use advance/);
 });
 
+
+// Scrub Shift through the MCP tools: a fight stops advance and wait, advance past one hands it over with a grade, and on a
+// running clock the War Room runs in real time, never a pace's worth of seconds a tick.
+const SCRUB = `beginGame('Scrubbers','fra',{mode:'normal',preset:'oncall',rules:{mods:['scrubshift']}});if(UI.pendGame)ACT.pitchSkip();closeModal();UI.speed=0;
+  S.cash=1e9;S.lvl=4;S.nextFail=S.nextEvent=1e9;S.stats.wrQ=1;
+  for(const c of ['ams','lon'])ACT.buildPop({city:c});for(const [a,b] of [['fra','ams'],['ams','lon'],['lon','fra']]){UI.pending={a,b};ACT.buildLink({tier:1});}closeModal();
+  for(const c of ['fra','ams','lon'])ACT.launchBB({city:c});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'ams',net:'tng',tier:1});ACT.buyTransit({city:'lon',net:'tly',tier:1});
+  S.day=60;compute();`;
+// An attack the next day's routing opens a fight for.
+const QUEUE = "(()=>{const a={id:'x1',city:'lon',tgt:'bb:lon',vec:'ntp',gbps:1,start:S.day,until:S.day+3,bh:false,carpet:false};wrNewAttack(a);S.ev.ddos=a;})()";
+
+test('Scrub Shift: advance stops when a fight opens, and advance past it hands it to the night shift with a grade', () => {
+  const s = createSession(), T = tools(s), ev = (x) => s.game.ev(x);
+  ev(SCRUB); ev(QUEUE);
+  const a = T('advance', { days: 10 });
+  assert.equal(a.daysRun, 1);
+  assert.match(a.stoppedBecause, /fight opened/);
+  assert.equal(a.warRoom.open.fights[0].id, 'x1');
+  const b = T('advance', { days: 1 });
+  assert.equal(b.warRoom.handedOver[0].id, 'x1');
+  assert.match(b.warRoom.handedOver[0].grade, /^[SABCF]$/);
+  assert.deepEqual(s.errors(), []);
+});
+
+test('Scrub Shift on a running clock: the War Room runs in real time, unpaused, and wait stops when a fight opens', async () => {
+  const s = createSession({ clock: 'realtime', paceMs: 10 }), T = tools(s), ev = (x) => s.game.ev(x);
+  try {
+    ev(SCRUB); ev(QUEUE);
+    const w = await T('wait', { days: 30, maxSeconds: 20 });
+    assert.match(String(w.stoppedBecause), /fight opened/);
+    ev('S.wr.pz=true;S.wr.f[0].at.nx=1e9');
+    const t0 = ev('wrFight().t'), d0 = ev('S.day');
+    await new Promise((r) => setTimeout(r, 1600));
+    const t1 = ev('wrFight().t');
+    assert.ok(t1 - t0 >= 1 && t1 - t0 <= 3, `about a war-room second per second (${t1 - t0} in 1.6 s)`);
+    assert.equal(ev('S.day'), d0, 'the days hold');
+    assert.throws(() => T('act', { action: 'wrSpeed', args: { v: 4 } }), /not available|War Room clock/);
+    assert.deepEqual(s.errors(), []);
+  } finally { s.close(); }
+});
 })();
 
 // ─── mcp-commands ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -703,6 +744,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createSession, TOOLS, actArgs } = require('../scripts/lib/mcp-game');
+const { load } = require('./harness');
 
 const tools = (s) => (name, args = {}) => TOOLS.find((t) => t.name === name).run(s, args);
 const BIG = path.join(__dirname, 'fixtures', 'big-network.json');
@@ -739,7 +781,7 @@ test('every action in the game is in exactly one class, so a new one forces a de
 test('every declared argument is one the action really reads', () => {
   const { s } = sandbox({ pops: [] });
   // Confirmations act passes itself; args the game's own buttons pass (the intern's auto, the sheets' modal flag).
-  const injected = { cancelTransit: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
+  const injected = { cancelTransit: ['ok'], togglePrem: ['ok'], cancelPni: ['ok'], cancelIx: ['ok', 'sure'], accept: ['auto'], utilityKit: ['modal'], utilityCaches: ['modal'] };
   // What each action destructures, from its source (in the page the actions are wrapped for puzzle mode).
   const reads = actArgs(), sch = TOOLS.find((t) => t.name === 'schema').run(s, {}), bad = [];
   for (const [n, c] of Object.entries({ ...sch.commands, ...sch.view, ...sch.session })) {
@@ -871,6 +913,11 @@ test('the outcome says what happened', () => {
   const wait = act(T, 'buildPop', { city: 'par' });
   assert.equal(wait.outcome, 'decision', 'blocked behind the question');
   assert.ok(!ev('S.pops.par'));
+  // Each blocked command names the window and no more, so a batch of them stays short.
+  const quote = act(T, 'buildPop', { city: 'par' }, true);
+  assert.ok(quote.window && quote.reason.includes(quote.window), 'which window is in the way');
+  assert.ok(JSON.stringify(quote).length < 500, 'without its text and buttons');
+  assert.ok(T('screen').buttons.some((b) => b.act === 'dkAccept'), 'which screen still reads');
   assert.equal(act(T, 'dkAccept').outcome, 'applied', 'an option answers it');
   assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied');
   // A sheet the agent opened itself is not a question, even with game commands on it.
@@ -882,6 +929,120 @@ test('the outcome says what happened', () => {
   assert.deepEqual(s.errors(), []);
 });
 
+test('a command sends the screen back only when it changed since the agent last got it', () => {
+  const { s, T } = sandbox({ pops: [] });
+  const p = T('panel', { city: 'fra' });
+  const far = act(T, 'buildPop', { city: 'ams' });
+  assert.equal(far.outcome, 'applied');
+  assert.equal(far.screen.unchanged, true, 'a POP elsewhere leaves Frankfurt\'s panel as it was');
+  assert.ok(!far.screen.text && !far.screen.buttons);
+  assert.ok(T('screen').text.length > 100, 'the screen tool always answers in full');
+  // The numbers of the last full screen still work after an unchanged one.
+  act(T, 'buildPop', { city: 'par' });
+  const b = p.buttons.find((x) => x.act && !x.disabled && x.act !== 'closePanel');
+  assert.equal(T('click', { button: b.n }).clicked, b.label);
+  T('panel', { city: 'fra' });
+  const here = act(T, 'launchBB', { city: 'fra' });
+  assert.ok(!here.screen.unchanged && here.screen.text && here.screen.buttons.length, 'a change on it comes back whole');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('the settings of the staff answer with their value, one after another, without a window in the way', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  assert.equal(act(T, 'opsHire', { id: 'annie' }).outcome, 'applied');
+  assert.equal(T('screen').question, false, 'the sheet of a new hire is there to read');
+  assert.ok(act(T, 'opsToggle', { k: 'transit' }).screen.changed, 'open before, so open still');
+  ev('closeModal()');
+  const cap = act(T, 'opsCap', { k: 'transit', v: '2' });
+  assert.deepEqual([cap.outcome, cap.now], ['applied', { budget: ev('OPS_CAPS[2]') }]);
+  assert.deepEqual(act(T, 'opsParam', { k: 'transit', p: 'prov', v: '1' }).now, { prov: ev("opsP('transit','prov')") });
+  assert.equal(act(T, 'opsToggle', { k: 'transit' }).now.on, false);
+  assert.ok(ev("$('modal').hidden"), 'no sheet left open');
+  assert.equal(act(T, 'launchBB', { city: 'ams' }, true).outcome, 'quote', 'and nothing waits for an answer');
+  // Every other setting of the staff's sheets, the same way.
+  act(T, 'salesHire', { id: ev("Object.keys(SALES).find(k=>k!=='ceo')") }); ev('closeModal()');
+  assert.equal(act(T, 'salesAuto').now.signs, ev('S.slAuto.on'));
+  for (const [n, a] of [['opsFloor'], ['opsTpl', { k: 'kit' }], ['opsPop', { k: 'transit', city: 'ams' }], ['salesRen'], ['salesMin'], ['opsFire']]) {
+    const r = act(T, n, a);
+    assert.ok(r.outcome === 'applied' && r.now && ev("$('modal').hidden"), n);
+  }
+  assert.deepEqual(s.errors(), []);
+});
+
+test('an order for the whole network says what was done in one line, and leaves no window open', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev("S.ixp.fra=1;S.ixp.ams=1;compute();closeModal()");
+  const rs = act(T, 'utilityRouteServers');
+  assert.equal(rs.outcome, 'applied');
+  assert.match(rs.report, /Joined 2 route servers/);
+  assert.ok(ev("$('modal').hidden") && JSON.stringify(rs).length < 4000);
+  assert.equal(act(T, 'utilityRouteServers').outcome, 'no_effect', 'nothing left to join');
+  assert.equal(act(T, 'utilityKitAll').outcome, 'applied');
+  assert.equal(act(T, 'buildPop', { city: 'par' }).outcome, 'applied', 'nothing waits for an answer');
+  // An exchange that answers with a quote is still a question.
+  ev('delete S.ixp.fra;compute()');
+  const q = act(T, 'pmJoin', { x: 'fra', tier: 1 });
+  assert.equal(q.outcome, 'decision');
+  assert.ok(q.decision.options.some((o) => o.command === 'dkAccept'));
+  // A sheet the agent opened stays open.
+  act(T, 'closeModal');
+  T('act', { action: 'utilities' });
+  const kit = act(T, 'utilityPeers');
+  assert.ok(kit.report && !ev("$('modal').hidden") && !kit.screen.text);
+  assert.deepEqual(s.errors(), []);
+});
+
+test('a sheet that stays open never answers with what an earlier command left on it', () => {
+  const { s, T, ev } = sandbox({ pops: ['ams'] });
+  ev('S.lvl=9;closeModal()');
+  T('act', { action: 'utilities' });
+  assert.match(act(T, 'utilityKitAll').report, /installed/);
+  for (const [n, a] of [['utilityKitAll'], ['ptAll', { k: 'hub' }]]) {
+    const r = act(T, n, a);
+    assert.deepEqual([r.outcome, r.report], ['no_effect', undefined], `${n}: nothing to do, nothing reported`);
+  }
+  ev('closeModal()');
+  // The optical team's proposals shift up when one is dropped: the numbers read before must not press the next one's.
+  act(T, 'optxHire', { size: 's' });
+  ev("S.optx.prop=[['fra','par'],['fra','lon'],['ams','par']].map(([a,b])=>({k:a+'|'+b,a,b,cost:1e6,mo:1e4,days:30,pay:12,gain:1e5,gbps:100,km:500}))");
+  T('act', { action: 'optxOpen' });
+  const drop = T('screen').buttons.filter((b) => b.act === 'optxDrop')[1];
+  const r = act(T, 'optxDrop', { i: 0 });
+  assert.deepEqual([r.now, r.screen.changed], [{ proposals: 2 }, true]);
+  assert.throws(() => T('click', { button: drop.n }), /Call screen first/);
+  assert.equal(ev('S.optx.prop.map(p=>p.k).join()'), 'fra|lon,ams|par', 'neither proposal was touched');
+  assert.equal(T('click', { button: T('screen').buttons.find((b) => b.act === 'optxDrop').n }).outcome, 'applied', 'read again, they work');
+  assert.equal(act(T, 'optxPay', { v: '0' }).now.paybackMonths, ev('S.optx.pay'));
+  ev("closeModal();pieGet().co='Probe Pies';S.pst=Object.assign(pstNew(),{who:'dir'})");
+  assert.deepEqual(act(T, 'pstSwap', { who: 'reg' }).now, { specialist: 'reg' });
+  // Custom only shows the categories, so there the sheet is the answer.
+  act(T, 'salesHire', { id: 'eng' }); ev('closeModal()');
+  const custom = act(T, 'salesKinds', { m: 'custom' });
+  assert.equal(custom.outcome, 'shown');
+  assert.ok(custom.screen.buttons.some((b) => b.act === 'salesCat'));
+  assert.equal(act(T, 'salesCat', { c: 'net' }).outcome, 'applied', 'and nothing waits for an answer');
+  assert.deepEqual(s.errors(), []);
+});
+
+test('in the player\'s tab, a setting leaves their Pie Control turning, and several tools each get the screen whole', () => {
+  const { ev, errors } = load({ agent: true });
+  const T = (action, args) => ev(`TUBES.call('act',${JSON.stringify({ action, args })},{relay:true})`);
+  ev('ACT.start({});S.lvl=9;S.cash=1e12;compute()');
+  T('opsHire', { id: 'annie' });
+  ev(`closeModal();var globe=document.createElement('canvas');globe.className='pgcv';globe.getContext=()=>new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});
+    openModal('<h2>Pie</h2>','pie');$('modalCard').appendChild(globe);API_MODAL.hand=true;pieGlobeOpen(globe,pieGlobeData)`);
+  assert.equal(T('opsToggle', { k: 'transit' }).outcome, 'applied');
+  assert.equal(ev("$('modal').className"), 'pie', 'their window is back');
+  assert.equal(ev('globe.isConnected&&PG.cv===globe&&!!PG.on'), true, 'and its globe still runs');
+  ev('closeModal()');
+  T('launchBB', { city: 'fra' });
+  assert.equal(T('opsFloor', { v: '1' }).screen.unchanged, true);
+  ev('API_RELAY.tools=2');
+  assert.ok(T('opsFloor', { v: '2' }).screen.text, 'another tool may have read the last one');
+  assert.deepEqual(errors, []);
+});
+
 test('a dry run prices every command that has a price, and changes nothing', () => {
   const { s, T, ev } = sandbox({ pops: ['ams'] });
   act(T, 'orderDf', { a: 'fra', b: 'par', source: 'lease', system: 'lite' });
@@ -891,7 +1052,7 @@ test('a dry run prices every command that has a price, and changes nothing', () 
   const wave = ev("S.links.find(l=>l.kind==='wave').id"), df = ev("S.links.find(l=>l.kind==='df').id"), fab = ev('Object.keys(FAB)[0]');
   const sample = {
     buildPop: { city: 'nyc' }, launchBB: { city: 'ams' }, ad: { city: 'fra' }, addRouter: { city: 'fra' }, rmRouter: { city: 'fra' }, upRouter: { city: 'fra' },
-    addGen: { city: 'fra' }, addSite: { city: 'fra' }, buyTransit: { city: 'fra', net: 'cog', tier: 2 }, lagT: { id: ev('S.transit[0].id'), d: 1 },
+    addGen: { city: 'fra' }, addSite: { city: 'fra' }, govCem: { city: 'fra' }, govDef: { k: 'e' }, govIc: { id: 'none', ic: 'a' }, govEnc: { city: 'fra' }, govClr: { cc: 'DE' }, spareBuy: { g: 1 }, spareSell: { g: 1 }, buyTransit: { city: 'fra', net: 'cog', tier: 2 }, lagT: { id: ev('S.transit[0].id'), d: 1 },
     cleanPipe: { id: ev('S.transit[0].id') }, buyIx: { city: 'ams', tier: 1 }, foundIx: { city: 'nyc' }, myIxUp: { city: 'nyc' },
     pni: { city: 'fra', net: 'lvl', tier: 1 }, cache: { city: 'fra', net: 'nfx' }, buildLink: { a: 'fra', b: 'nyc', tier: 1 }, upLink: { id: wave, tier: 2 },
     rmLink: { id: wave }, buyNni: { city: 'fra', prov: fab, tier: 0 }, lagNni: { city: 'fra', prov: fab, d: 1 }, buyVxc: { a: 'fra', b: 'ams', prov: fab, t: 0 }, upVxc: { id: wave, t: 1 },
@@ -899,12 +1060,13 @@ test('a dry run prices every command that has a price, and changes nothing', () 
     crews: { id: df }, joinDf: { id: df, to: 'none' }, unjoinDf: { id: df }, addCh: { id: df, o: 'zr4' }, addPair: { id: df }, upSys: { id: df }, pairSys: { id: df, p: 0, y: 'roadm' }, rdmCard: { city: 'fra' }, osBuild: { city: 'stg' }, lpBuild: { a: 'fra', b: 'ams', o: 'tp16' }, regen: { id: df, d: 1 }, buySpare: { o: 'zr4' }, sellSpare: { o: 'zr4' }, sellSpares: { o: 'zr4' },
     setChCount: { id: df, o: 'zr4', n: 2 }, repayLoan: { id: 'none' }, buildScrub: { city: 'ams', tier: 1 }, scrubUp: { city: 'fra', tier: 1 },
     fixInc: { id: 'none' }, confGo: { key: T('catalog', { name: 'conferences' })[0].key }, confSponsor: { key: T('catalog', { name: 'conferences' })[0].key },
-    opsHire: { id: ev('Object.keys(INTERNS)[0]') }, optxHire: { size: 's' }, caiHire: { m: 'pro' }, opsNewPop: { city: 'nyc' }, pniAll: { net: 'cog', tier: 1 }, seatBuy: { n: 2 }, layShip: { id: df }, seaRush: { id: df },
+    opsHire: { id: ev('Object.keys(INTERNS)[0]') }, optxHire: { size: 's' }, pstHire: { who: 'dir' }, cacheUp: { city: 'fra', net: 'cfl' }, caiHire: { m: 'pro' }, opsNewPop: { city: 'nyc' }, pniAll: { net: 'cog', tier: 1 }, seatBuy: { n: 2 }, layShip: { id: df }, seaRush: { id: df },
     utilityKit: { city: 'fra' }, utilityCaches: { city: 'fra' }, acceptFix: { id: 'none' }, ptApply: { city: 'fra', k: 'medium' }, ptAll: { k: 'medium' }, teDeploy: { script: 'spill at 85%' }, upLinkX: {},
     hsLaunch: { cc: 'DE' }, hsRegion: { city: 'fra' }, hsEdge: { city: 'fra' }, hsfNpcEdge: { city: 'fra', net: 'dtk' }, hsJobTake: { id: 'none' }, hsTrain: { city: 'fra', k: 0 }, hsDrill: { city: 'fra' }, hsPrecool: { city: 'fra' }, pieRd: { k: 'reuse' }, pieAnt: { id: 'none' }, pieTower: { city: 'sin' },
     hsUtil: { city: 'fra' }, hsFund: { city: 'fra' }, hsHeat: { city: 'fra' }, hsGen: { city: 'fra', k: 'sol' },
     hsZone: { city: 'fra' }, hsColo: { city: 'ams' }, hsColoOut: { city: 'ams' },
     hsRvMatch: { on: 1 }, hsrTake: { id: 'none' }, hsEgress: { v: 'cut' },
+    togglePrem: { id: ev('S.transit[0].id') }, cancelTransit: { id: ev('S.transit[0].id') }, cancelPni: { id: 'none' }, rmNni: { city: 'fra', prov: fab }, cancelVxc: { id: 'none' },
   };
   const missing = quoted.filter((n) => !sample[n] && T('schema', { section: 'commands' })[n].args.some((a) => a.required));
   assert.deepEqual(missing, [], 'every priced command with arguments has a sample here');

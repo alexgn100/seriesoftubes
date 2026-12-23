@@ -94,12 +94,24 @@ function diversityWarm(ms){if(!S||!S.pops)return;const rules=S.scn&&S.scn.rules|
   if(diversityMap&&diversityMap.key===key)return;if(!DIVW||DIVW.key!==key)DIVW={key,g:diversityBuild(key,rules,!!S.won)};
   const t=performance.now();for(;;){const s=DIVW.g.next();if(s.done){diversityMap=s.value;DIVW=null;return;}if(performance.now()-t>ms)return;}}
 // disjointRoutes() on such a graph: a shortest path by hops, then another one that shares none of its risks (mu: the
-// risks behind a number that stands for several, from riskIds()).
+// risks behind a number that stands for several, from riskIds()). When the shortest path blocks every second one (it
+// borrows a hop from each of two routes that would do, #588), two units of flow find the pair it hid.
 function disjointOn(adj,a,b,mu){const N=adj.length,hit=(skip,r)=>{const m=mu&&mu[r];if(!m)return skip.has(r);for(const x of m)if(skip.has(x))return true;return false;},
   bfs=skip=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
     for(let h=0;h<q.length;h++){const u=q[h];if(u===b)break;const L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(prev[v]<0&&!(skip&&hit(skip,L[k+1]))){prev[v]=u;pl[v]=L[k+1];q.push(v);}}}
     if(prev[b]<0)return null;const used=new Set();for(let v=b;v!==a;v=prev[v]){const r=pl[v],m=mu&&mu[r];if(m)for(const x of m)used.add(x);else used.add(r);}return used;};
-  const p1=bfs(null);return !!p1&&!!bfs(p1);}
+  const p1=bfs(null);return !!p1&&(!!bfs(p1)||disjointFlow(adj,a,b,mu));}
+/* Two edge-disjoint paths by unit flow: a hop (its two cities and its risk, so parallel links in one trench are one hop)
+   carries one path either way, and a second path may run a hop of the first backwards to hand it back. Risk-disjoint
+   paths are edge-disjoint, so no second unit means no pair; the paths the flow takes still must not share a risk. */
+function disjointFlow(adj,a,b,mu){const N=adj.length,F=new Map(),key=(u,v,r)=>u<v?u+','+v+','+r:v+','+u+','+r,dir=(u,v)=>u<v?1:-1,
+  aug=()=>{const prev=new Int32Array(N).fill(-1),pl=new Int32Array(N),q=[a];prev[a]=a;
+    for(let h=0;h<q.length&&prev[b]<0;h++){const u=q[h],L=adj[u];for(let k=0;k<L.length;k+=2){const v=L[k];if(v===u||prev[v]>=0||(F.get(key(u,v,L[k+1]))||0)===dir(u,v))continue;prev[v]=u;pl[v]=L[k+1];q.push(v);}}
+    if(prev[b]<0)return false;for(let v=b;v!==a;v=prev[v]){const u=prev[v],k=key(u,v,pl[v]),f=(F.get(k)||0)+dir(u,v);if(f)F.set(k,f);else F.delete(k);}return true;};
+  if(!aug()||!aug())return false;
+  const out=new Map();for(const [k,f] of F){const [x,y,r]=k.split(',').map(Number),[u,v]=f>0?[x,y]:[y,x];(out.get(u)||out.set(u,[]).get(u)).push(v,r);}
+  const walk=()=>{const rs=new Set();for(let u=a,n=0;u!==b;n++){const L=out.get(u);if(!L||!L.length||n>N*2)return null;const r=L.pop(),v=L.pop(),m=mu&&mu[r];if(m)for(const x of m)rs.add(x);else rs.add(r);u=v;}return rs;};
+  const r1=walk(),r2=walk();if(!r1||!r2)return false;for(const r of r2)if(r1.has(r))return false;return true;}
 // Big networks have thousands of links and customers: callers that ask about all of them (compute(), the daily mood
 // check, new offers) look links up and add up what is sold in one pass (linkIds(), fiberUse()), not once per item.
 const linkIds=()=>{const m=new Map();for(const l of S.links)if(!m.has(l.id))m.set(l.id,l);return m;};
@@ -113,7 +125,9 @@ function soldSlots(l,u){return u?u.sold.get(l.id)||0:S.biz.filter(b=>b.type==='w
 // a spare pair in the trench. Random offers and broker listings follow the same rules and the same prices.
 // In Real optics games (optRw()) free channels are free 75 GHz blocks, and only where an optic of the wave's width
 // reaches (#535): a buyer's transponders follow the same physics as yours, and on subsea glass the pair's power too.
-const freeCh=(l,u)=>{if(!optRw())return chMax(l)-(l.ch||[]).length-soldSlots(l,u);const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/WW_GHZ),pwrOn(l)?Math.floor(pwrFree(l,u)/pwrBlk(l)):Infinity));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
+// Classic games: free channel slots, on a fiber some optic in the game can light (optLv()).
+const chLeft=(l,u)=>chMax(l)-(l.ch||[]).length-soldSlots(l,u);
+const freeCh=(l,u)=>{if(!optRw())return wwLo(l)<Infinity?chLeft(l,u):0;const n=Math.max(0,Math.min(Math.floor(ghzFree(l,u)/WW_GHZ),pwrOn(l)?Math.floor(pwrFree(l,u)/pwrBlk(l)):Infinity));return n>=wwLo(l)?n:0;},pairFree=(l,u)=>!!l.own&&(u?u.dfp.get(l.id)||0:S.biz.filter(b=>b.type==='dfpair'&&b.link===l.id).length)<2&&!(u?u.pairs.has(l.id):S.biz.some(b=>(b.type==='pairs'||b.type==='capfib')&&b.link===l.id));
 // Real optics: the spectrum a fiber has left after its optics and the alien waves sold on it (each stored slot one
 // WW_GHZ block), and how many more of optic o fit. Over budget (an old fiber from before the rule): it keeps everything
 // and takes nothing new until it fits. Worked out when asked, never saved.
@@ -132,16 +146,18 @@ const soldGhz=(l,u)=>soldSlots(l,u)*WW_GHZ,ghzFree=(l,u)=>ghzMax(l)-ghzUsed(l)-s
   pwrFit=(l,o,u)=>{if(!pwrOn(l))return Infinity;const f=pwrFree(l,u),g=optG(o,l);return f<=0?0:g>0?Math.ceil(f/g):Infinity;},
   pwrFull=(l,u)=>pwrOn(l)&&pwrFree(l,u)<=0,
   pwrOver=(l,u)=>{if(!pwrOn(l))return false;let m=0;for(const o of new Set(l.ch||[]))if(OPT[o])m=Math.max(m,optG(o,l));return m>0&&-pwrFree(l,u)>=m;},
-  // The fewest blocks an alien wave needs for an optic that reaches on this fiber (Infinity: none reaches).
-  wwLo=l=>{if(!optRw())return 1;let m=Infinity;for(const o in OPT)if(optGhz(o,l)<=sysWmax(l)&&optG(o,l)>0)m=Math.min(m,Math.ceil(optGhz(o,l)/WW_GHZ));return m;},
+  // The fewest blocks an alien wave needs for an optic that reaches on this fiber (Infinity: none reaches). Classic games:
+  // one slot, where any optic in the game could light the fiber at its best (#535).
+  wwLo=l=>{if(!optRw())return optLv(l)?1:Infinity;let m=Infinity;for(const o in OPT)if(optGhz(o,l)<=sysWmax(l)&&optG(o,l)>0)m=Math.min(m,Math.ceil(optGhz(o,l)/WW_GHZ));return m;},
   // Alien waves a fiber could hold at most: channels, or blocks of its spectrum.
   wwMax=l=>optRw()?Math.floor(ghzMax(l)/WW_GHZ):chMax(l),
   // Room for your own optics: free channels, or free spectrum in the narrowest optic's width.
-  dfRoom=(l,u)=>optRw()?(pwrFull(l,u)?0:Math.floor(ghzFree(l,u)/WW_GHZ)):freeCh(l,u),
+  dfRoom=(l,u)=>optRw()?(pwrFull(l,u)?0:Math.floor(ghzFree(l,u)/WW_GHZ)):chLeft(l,u),
   // A pair is full when nothing more fits: no more channels, or in Real optics none more of the optics it carries (or no power left).
-  dfFull=(l,u)=>{if(!optRw())return freeCh(l,u)<=0;if(pwrFull(l,u))return true;const f=ghzFree(l,u);let w=Infinity;for(const o of new Set(l.ch||[]))if(OPT[o])w=Math.min(w,optGhz(o,l));return f<(w===Infinity?WW_GHZ:w);};
+  dfFull=(l,u)=>{if(!optRw())return chLeft(l,u)<=0;if(pwrFull(l,u))return true;const f=ghzFree(l,u);let w=Infinity;for(const o of new Set(l.ch||[]))if(OPT[o])w=Math.min(w,optGhz(o,l));return f<(w===Infinity?WW_GHZ:w);};
 const wwWhat=(l,n)=>trn('requirements.n_400g_alien_wave_on_your',n,{a:CITY[l.a].name,b:CITY[l.b].name});
-function fiberOffer(t,l,nm,cut=1){
+function fiberOffer(t,l,nm,cut=1){cut*=rvRtF(l.a,l.b,t==='wwave'?'spec':'iru');// rivals' glass on the route (38-rival-moves.js)
+
   if(t==='wwave'){const lo=wwLo(l),slots=lo+Math.floor(Math.random()*(Math.min(4,freeCh(l))-lo+1));
     return {id:uid(),city:l.a,city2:l.b,link:l.id,slots,what:wwWhat(l,slots),name:nm(),type:t,bw:1,rate:wwRate(l,slots,cut),reqs:[],exp:S.day+30};}
   return {id:uid(),city:l.a,city2:l.b,link:l.id,what:tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}),name:nm(),type:t,bw:1,rate:Math.round(dfLeaseMo(l.km)*0.9*cut),reqs:[],exp:S.day+30};}

@@ -1,6 +1,25 @@
 /* ================= CONSTANTS ================= */
 const W=2000, H=1000, KM=14;
 const POP_COST=20000, POP_MO=1500, EYE_RATE=150, CACHE_CAP=100, CACHE_MO=400, CACHE_BIG=400, CACHE_BIG_MO=1000;
+/* Real economics (realEco()): the challenge's prices, held against real ones (2025-26; $ a month).
+   - Transit is one contract per carrier: its volume is the sum of what your ports with that carrier bill, its commit is a
+     fifth of the biggest of them, and the price per Gbps falls as the volume grows, down to 0.75x (near 4T). By txVol() a
+     100G commit costs 7.1 times a 10G one and a 400G one 3.6 times a 100G one; TeleGeography's port prices: 6.8 and 3.5.
+   - TX_MUL lifts carriers' list prices (their `price`, the price at 100G) to $30 per Gbps for the cheapest carrier in the
+     cheapest cities: TeleGeography's lowest 100G price, $0.03 per Mbps.
+   - Homes pay ECO_ARPU times the usual rate, and the access network they ride, the last mile you rent, keeps ACCESS_CUT of
+     it. On Australia's nbn it is up to four fifths; most ISPs own a part of theirs. In Korea the ISPs wired the apartment
+     blocks themselves: homes pay the usual rate and nothing is kept.
+   - A wave over land costs ECO_WAVE of the usual price: Frankfurt-London 100G about $1,150.
+   Without the challenge every port bills alone at the classic price. */
+const TX_MUL=10,ECO_ARPU=2,ECO_WAVE=0.6,
+  // Where a region makes transit dearer already (regionMult; China's carriers put it in their list prices, ECO_CN), both the
+  // raise and the access network's share are smaller: at ten times the full regional price transit alone would cost more
+  // than homes there pay.
+  ECO_CN=2.25,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
+  txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
+// The access network's share in a city. Australia pays it to the wholesale network, or its levy on your own fibre (AU_LEVY).
+const ACCESS_CUT=0.65,accessCut=c=>realEco()&&!CITY[c].kr?ACCESS_CUT/(CITY[c].au?1:ecoEase(c)):0;
 const DAY_MS=2500, ROUTER_COST=15000, ROUTER_MO=1500, GEN_COST=12000, GEN_MO=600, DIVERSE=1.4;
 const RU_BOX=40000, RU_BOX_MO=2000;
 const UAE_LIC=15000,KSA_LIC=25000;
@@ -66,6 +85,7 @@ const DDOS_VEC={
 const MYIX_COST=80000, MYIX_MO=3000, MYIX_FEE=1500, START_CASH=200000;
 // Your own exchange's switching fabric. Bigger fabrics carry more and attract more members.
 const MYIX_FAB=[{n:'400G',g:400,cost:0,mo:3000,max:12},{n:'1.6T',g:1600,cost:60000,mo:6000,max:20,lvl:2},{n:'6.4T',g:6400,cost:200000,mo:12000,max:30,lvl:3},{n:'25.6T',g:25600,cost:600000,mo:25000,max:45,lvl:4},{n:'102.4T',g:102400,cost:1800000,mo:60000,max:60,lvl:9}];
-const myFab=c=>MYIX_FAB[Math.min(MYIX_FAB.length-1,Math.max(0,(S.myIx[c]&&S.myIx[c].fab)|0))];
+// A rival exchange (22-rival-ix.js) runs the same fabrics with fewer members each.
+const myFab=c=>(ixRiv(c)?MYIX_FAB_RIV:MYIX_FAB)[Math.min(MYIX_FAB.length-1,Math.max(0,(S.myIx[c]&&S.myIx[c].fab)|0))];
 const LT=[{n:'10G',g:10,m:1},{n:'100G',g:100,m:2.8},{n:'400G',g:400,m:6},{n:'800G',g:800,m:9},{n:'1.6T',g:1600,m:13},{n:'6.4T',g:6400,m:28,car:1600,note:tr('economy.handed_off_as_4_1_6t')},{n:'12.8T',g:12800,m:45,car:3200,note:tr('economy.handed_off_as_4_3_2t')}];
 const PORT=[{n:'10G',g:10,setup:500,tmo:150,ix:400,pni:200},{n:'100G',g:100,setup:1500,tmo:400,ix:1500,pni:350},{n:'400G',g:400,setup:4000,tmo:900,ix:4000,pni:600},{n:'800G',g:800,setup:8000,tmo:1600,ix:7000,pni:1000},{n:'1.6T',g:1600,setup:16000,tmo:2800,ix:12000,pni:1600},{n:'3.2T',g:3200,setup:32000,tmo:5000,ix:20000,pni:2600}];

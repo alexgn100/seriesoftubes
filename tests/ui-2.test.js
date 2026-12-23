@@ -625,6 +625,36 @@ test('on the title screen, Help opens the shortcut list and both ways out lead b
   doc.querySelector('#modalCard .btns [data-act="helpClose"]').click(); assert.ok(title(), 'and so does its button');
   assert.deepEqual(errors, []);
 });
+
+test('with the AZERTY layout chosen, Z Q S D move the map and W undoes, and the choice stays on this device (#582)', (t) => {
+  const { ev, dom, errors } = load();
+  t.after(() => dom.window.dispatchEvent(new dom.window.Event('blur')));
+  const doc = dom.window.document, key = keyer(dom);
+  const up = k => doc.body.dispatchEvent(new dom.window.KeyboardEvent('keyup', { key: k, bubbles: true }));
+  const at = () => [ev('cam.x'), ev('cam.y')].map(v => Math.round(v * 100) / 100);
+  const frames = () => ev('panAt=null;panFrame(0);panFrame(50)');
+  ev(start + ';cam.z=1;cam.x=1000;cam.y=500;window.__u=0;ACT.undo=()=>{window.__u++;}');
+  // On a phone the settings window offers the choice too (a tablet can have a keyboard).
+  ev('window.innerWidth=360;ACT.settings()');
+  doc.querySelector('#modalCard [data-act="kbSet"][data-args*="azerty"]').click();
+  ev('closeModal();window.innerWidth=1280');
+  key('z'); key('q'); frames(); assert.deepEqual(at(), [965, 465], 'Z and Q together: up and left');
+  up('z'); up('q'); assert.equal(ev('panHeld.size'), 0);
+  key('w'); frames(); assert.deepEqual(at(), [965, 465], 'W does not move the map');
+  ev('UI.undo={}'); key('z'); up('z'); assert.equal(ev('__u'), 0, 'Z no longer undoes');
+  key('w'); assert.equal(ev('__u'), 1, 'W does');
+  ev('ACT.keys()'); assert.match(ev("$('modalCard').textContent"), /z q s d/, 'the shortcut list shows the keys to press');
+  ev('closeModal()');
+  // A new page on the same device starts with AZERTY.
+  const again = load({ storage: { 'sot-prefs': ev("localStorage.getItem('sot-prefs')") } });
+  again.ev(start + ';cam.z=1;cam.x=1000;cam.y=500');
+  again.dom.window.document.body.dispatchEvent(new again.dom.window.KeyboardEvent('keydown', { key: 'q', bubbles: true }));
+  again.ev('panAt=null;panFrame(0);panFrame(50)');
+  assert.equal(Math.round(again.ev('cam.x')), 965, 'Q moves left after a reload');
+  again.dom.window.dispatchEvent(new again.dom.window.Event('blur'));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(again.errors, []);
+});
 })();
 
 // ─── link-panel-compact ────────────────────────────────────────────────────────────────────────────────────────────
@@ -775,7 +805,7 @@ test('every kind of link has the one-line header class, and a fiber being built 
 
 // ─── onboarding-flow ───────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// The first minutes of a new game: title → (phone) install pitch → charter → the six tutorial steps, played by
+// The first minutes of a new game: title steps → (phone) install pitch → the six tutorial steps, played by
 // clicking the buttons the coach points at, on a phone and on a desktop. Each step's pink glow must sit on a real,
 // rendered button that does the step, so the coach never points at something that is not there.
 const test = require('node:test');
@@ -808,15 +838,17 @@ for (const [view, width] of Object.entries(VIEWS)) {
     const { ev, errors } = begin(width);
     const phone = view === 'phone';
     assert.equal(ev('isPhone()'), phone);
-    assert.ok(click(ev, '[data-act="start"]'), 'Start building');
+    // Build a network, the company (Global backbone), the level, Start building.
+    assert.ok(click(ev, '#modal .tbuild'), 'Build a network');
+    assert.ok(click(ev, '#modal .tco[data-co="global"]'));
+    assert.ok(click(ev, '#modal .tgo [data-act="titleStep"]'), 'Next');
+    assert.ok(click(ev, '#modal [data-act="start"]'), 'Start building');
     if (phone) {
       assert.match(ev("$('modal').innerHTML"), /pitchSkip/, 'phones get the install pitch first');
       assert.ok(click(ev, '#modal [data-act="pitchSkip"]'));
     }
-    assert.equal(ev("$('modal').className"), 'charter', 'then the charter');
-    assert.equal(coach(ev), null, 'no coach over the charter');
-    assert.ok(click(ev, '#modal [data-act="charter"][data-args*="global"]'));
-    assert.equal(ev("$('modal').hidden"), true);
+    assert.equal(ev("$('modal').hidden"), true, 'no charter picker: the company was picked on the title');
+    assert.equal(ev('S.charter'), 'global');
 
     // 1: Launch broadband, in the open home city.
     assert.equal(step(ev), 0);
@@ -1285,6 +1317,27 @@ test('sound is one tap away in the menu, shows its state and flips in place; the
   const c = css(dom);
   assert.match(c, /\.speed #muteBtn\{display:none\}body\.pz \.speed #muteBtn\{display:block\}/);
   assert.equal(d.querySelector('#hud [data-act="help"]'), null); assert.equal(d.querySelector('#hud [data-act="nocWindow"]'), null);
+  assert.deepEqual(errors, []);
+});
+
+test('iPhone and iPad in a browser are offered the App Store app, everyone else a link to it in the menu', () => {
+  const { ev, dom, errors } = load();
+  const d = dom.window.document, AS = 'a[href="https://apps.apple.com/app/id6839522258"]';
+  // A desktop browser: no card, but the menu and the start screen link to the app.
+  ev("window.innerWidth=1280;localStorage.removeItem('sot-install-card');installCard=null;showTitle()");
+  assert.equal(d.querySelector('#modalCard .ascard'), null);
+  assert.ok(d.querySelector('#modalCard .ver ' + AS), 'the start screen footer links to the app');
+  // An iPhone: the card sells the App Store app, not a home-screen bookmark, and so does the pitch before a new game.
+  ev("Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',configurable:true});window.innerWidth=390;installCard=null;showTitle()");
+  assert.ok(d.querySelector('#modalCard .ascard ' + AS), 'the card links to the App Store');
+  assert.equal(d.querySelector('#modalCard .icard [data-act="install"]'), null, 'no home-screen install button on the card');
+  ev("UI.pitched=false;beginGame('Test','fra',{mode:'normal',preset:'oncall'})");
+  assert.ok(d.querySelector('#modal .ascta ' + AS), 'the pitch leads with the App Store');
+  assert.ok(d.querySelector('#modal .ishome .isteps'), 'the home-screen steps are still there, folded away');
+  d.querySelector('#modal [data-act="pitchSkip"]').click();
+  assert.equal(ev("!!S&&S.name"), 'Test', 'playing in the browser anyway still starts the game');
+  ev("closeModal();ACT.menu()");
+  assert.ok(d.querySelector('#modal .menu-plugs ' + AS), 'the menu links to the app');
   assert.deepEqual(errors, []);
 });
 

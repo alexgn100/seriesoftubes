@@ -602,11 +602,11 @@ test('phones in the browser get the install pitch before a new game, then can st
   set(w.navigator, 'userAgent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1');
   set(w, 'innerWidth', 390); set(w, 'innerHeight', 760);
   ev('showTitle()');
-  assert.match(ev("document.getElementById('modal').textContent"), /Best played as an app/, 'title screen card');
+  assert.match(ev("document.getElementById('modal').textContent"), /Get the free app/, 'title screen card: on iPhone, the App Store app');
   ev('ACT.start({})');
   const modal = () => ev("document.getElementById('modal').textContent");
   assert.equal(ev('!!S&&UI.started'), false, 'the game waits for the pitch');
-  assert.match(modal(), /Play it as an app/);
+  assert.match(modal(), /Get the free app/);
   assert.match(modal(), /does not carry over/, 'iPhone players learn to install first');
   assert.match(modal(), /Add to Home Screen/);
   ev('ACT.pitchSkip()');
@@ -614,6 +614,10 @@ test('phones in the browser get the install pitch before a new game, then can st
   // only once per session
   ev('ACT.newgame();ACT.start({})');
   assert.equal(ev('UI.started'), true);
+  // Other phones have no App Store app: they still get the home-screen install card.
+  set(w.navigator, 'userAgent', 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36');
+  ev('closeModal();showTitle()');
+  assert.match(ev("document.getElementById('modal').textContent"), /Best played as an app/, 'Android: the install card');
   assert.deepEqual(errors, []);
 });
 
@@ -771,6 +775,16 @@ test('Outcast blocks built-in IX ports and additions without blocking own IXes o
   assert.deepEqual(errors, []);
 });
 
+test('Outcast is never offered a loan that asks for public IX peering (#574)', () => {
+  const { ev, errors } = load();
+  const covs = () => JSON.parse(ev("rating=()=>'AAA';const seen=new Set();for(let i=0;i<300;i++){S.loanOffers=[];spawnLoanOffer(false);for(const o of S.loanOffers)o.covs.forEach(c=>seen.add(c));}JSON.stringify([...seen])"));
+  ev('ACT.start({})');
+  assert.ok(covs().includes('spaetzle'), 'a normal game does get the Spätzle-IX condition');
+  start(ev);
+  assert.ok(!covs().includes('spaetzle'), 'Outcast cannot buy a public IX port, so no lender asks for one');
+  assert.deepEqual(errors, []);
+});
+
 test('additional modifiers survive Normal saves and are cleared from Sandbox and scenarios', () => {
   const { ev, errors } = load();
   start(ev);
@@ -788,10 +802,9 @@ test('additional modifiers survive Normal saves and are cleared from Sandbox and
 
 test('Outcast and Multimode cannot be selected or joined together', () => {
   const { ev, dom, errors } = load();
-  ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle()");
+  ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle();ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'});ACT.titleLv({l:'custom'})");
   const doc=dom.window.document;
   assert.ok(doc.querySelector('#fsTog'), 'Multimode is available before a challenge option is selected');
-  doc.querySelector('.add-options summary').click();
   doc.querySelector('[data-mode-id=outcast]').click();
   assert.equal(doc.querySelector('#fsTog'), null, 'selecting Outcast hides the Multimode switch');
   ev("UI.fs.on=true;UI.fs.url='wss://s1.seriesoftub.es/fed'");
@@ -856,7 +869,7 @@ function offers(mods) {
     foundInPublicCity: ev('!!S.myIx.fra'),
     circuit: ev("S.links.some(l=>l.kind==='vxc')"),
     tplShown: tpl.length > 0,
-    takeAPortHint: ev("foundIxWhy('fra')===tr('action_helpers.city_already_has_an_exchange_ix',{city:CITY.fra.name,ix:esc(CITY.fra.ix)})"),
+    rivalIx: ev("!!S.myIx['fra~you']"),
     lagTip: ev(`(R.useIx['${own}']=ixCap('${own}'),hotPorts().some(h=>h.k==='ix'&&h.tip===tr('hot_ports_and_rank.upgrade_the_ix_port_or_add')))`),
     routeServerHint: ev(`offTransitHint('${net}','fra')===tr('link_panels.open_peer_join_the_route_server',{ix:ixName('fra')})`),
     publicIxCounted: ev("peerIx('fra').tot>0"),
@@ -871,11 +884,11 @@ function offers(mods) {
 }
 
 test('Outcast gives no advice about public IX ports, route servers or LAGs, and plain games are unchanged', () => {
-  const advice = ['takeAPortHint', 'lagTip', 'routeServerHint', 'publicIxCounted', 'joinAllRs', 'tplIx', 'remoteBlock', 'remoteIx', 'ixPortToast'];
+  const advice = ['rivalIx', 'lagTip', 'routeServerHint', 'publicIxCounted', 'joinAllRs', 'tplIx', 'remoteBlock', 'remoteIx', 'ixPortToast'];
   const plain = offers([]), out = offers(['outcast']);
   for (const k of advice) assert.equal(plain[k], true, `a plain game still offers ${k}`);
   for (const k of advice) assert.equal(out[k], false, `Outcast offers no ${k}`);
-  // The rules stay as they are: your own exchange and the circuit work, and Frankfurt's public IX still rules out one of your own there.
+  // The rules stay as they are: your own exchange and the circuit work, and Frankfurt's public IX keeps its city id (a rival is 'fra~you', #422).
   // An Outcast template saved with the IX port on (set above) still opens, with the other parts.
   for (const r of [plain, out]) assert.deepEqual([r.ownIx, r.foundInPublicCity, r.circuit, r.tplShown], [true, false, true, true]);
 });

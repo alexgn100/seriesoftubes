@@ -43,6 +43,47 @@ test("counting one POP's ports reads only that POP's cache boxes", () => {
   assert.equal(ev("portsUsed('fra')") - base, 2, 'a box moved to the second site takes a port there');
   assert.deepEqual(errors, []);
 });
+
+// #373: boxes racked before the routers took 400G ports are upgraded in place, one CDN at a POP or all of them at once.
+test('undersized boxes are upgraded in place: same box, the bigger size and rent, only as far as ports allow (#373)', () => {
+  const { ev, errors } = load();
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(3) + "S.caches.push({id:'big',city:'fra',net:'cfl',site:'a',g:CACHE_BIG});compute()");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 3, 'the old 100G boxes are undersized, the 400G one is not');
+  assert.equal(ev("cacheRow('fra',NET.cfl).includes('data-act=\"cacheUp\"')"), true, 'its row in the city panel offers the upgrade');
+  const mo0 = ev('cachesMo()');
+  ev("ACT.cacheUp({city:'fra',net:'cfl'})");
+  assert.equal(ev("S.caches.map(x=>x.id+':'+cacheG(x)).join()"), 'ca0:400,ca1:400,ca2:400,big:400', 'the same boxes, now 400G');
+  assert.equal(ev('cachesMo()') - mo0, 3 * (ev('CACHE_BIG_MO') - ev('CACHE_MO')), 'paying the difference in rent');
+  // With no router port to spare, nothing changes.
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(2) + "let i=0;while(portsMax('fra')-portsUsed('fra')>0)S.caches.push({id:'f'+i++,city:'fra',net:'ggl',site:'a',g:CACHE_BIG});while(!cachePortsAdd('fra',[{site:'a'}]))S.caches.push({id:'f'+i++,city:'fra',net:'ggl',site:'a'});compute()");
+  ev("ACT.cacheUp({city:'fra',net:'cfl'})");
+  assert.equal(ev('S.caches.filter(x=>x.net===\'cfl\'&&cacheSmall(x)).length'), 2);
+  assert.deepEqual(errors, []);
+});
+
+test('the Utilities sheet lists every undersized box first, then upgrades exactly that list; the intern can do it too (#373)', () => {
+  const { ev, errors } = load();
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(4) + "ACT.utilities({city:'fra'})");
+  assert.equal(ev('cacheUpAll().n'), 4);
+  ev("ACT.cacheUpAll({city:'fra'})");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 4, 'the first tap only shows the list');
+  assert.match(ev("$('modalCard').textContent"), /Frankfurt/);
+  ev("ACT.cacheUpAll({city:'fra',ok:1,quote:'stale'})");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 4, 'a list that moved is not upgraded');
+  ev("ACT.cacheUpAll({city:'fra',ok:1,quote:cacheUpAll().key})");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 0);
+  // The intern's cache order, with Upgrade small boxes on.
+  setup(ev, 'Absolute Unit 3.2T');
+  ev(boxes(2) + "S.lvl=3;ACT.opsHire({id:'kevin'});closeModal();S.ops.floor=0;S.ops.on.caches=true;S.ops.cap.caches=0;opsDay(S.day)");
+  assert.equal(ev('S.caches.filter(x=>x.id.startsWith(\'ca\')&&cacheSmall(x)).length'), 2, 'off by default');
+  ev("S.ops.p.caches={up:true};opsDay(S.day+1)");
+  assert.equal(ev('S.caches.filter(cacheSmall).length'), 0);
+  assert.match(ev('opsLine(S.ops.log[0])'), /upgraded cache boxes in Frankfurt/);
+  assert.deepEqual(errors, []);
+});
 })();
 
 // ─── gangnam ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -101,6 +142,65 @@ test('a founded exchange can be renamed from its panel', () => {
   assert.equal(ev("ixName('fra')"), 'Tube Hub');
   ev("ACT.ixRename({city:'fra'});$('ixRnIn').value='   ';ACT.ixRenameGo({city:'fra'})");
   assert.equal(ev("S.myIx.fra.name"), 'Tube Hub', 'an empty name changes nothing');
+  assert.deepEqual(errors, []);
+});
+})();
+
+// ─── rival-ix ──────────────────────────────────────────────────────────────────────────────────────────────────────
+(() => {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./harness');
+const js = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
+
+// #422: founding your own exchange in a city that already has one.
+function start(ev) {
+  ev("ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
+}
+
+test('a rival exchange can be founded next to the incumbent, and only where it should be', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("S.ixp.fra=0;S.peers['drz@fra']=true;compute()");
+  assert.equal(ev("foundIxWhy('ams')"), ev("tr('action_helpers.you_have_no_pop_in_city_build',{city:CITY.ams.name})"), 'needs a POP');
+  ev("window.__c=S.cash;ACT.foundIx({city:'fra'});compute()");
+  assert.equal(ev("__c-S.cash"), ev('RIVIX_COST'));
+  assert.deepEqual(js(ev, "[S.ixp.fra,S.ixp['fra~you'],!!S.peers['drz@fra'],ixName('fra')===CITY.fra.ix]"), [0, 2, true, true], 'the incumbent port stays');
+  assert.deepEqual(js(ev, "ixIdsIn('fra').slice(-1)"), ['fra~you']);
+  assert.match(ev("peerTabHtml('fra')"), /data-act="myIxUp"/, 'its panel shows the fabric');
+  ev("window.__c=S.cash;ACT.foundIx({city:'fra'})");
+  assert.equal(ev('__c-S.cash'), 0, 'one exchange of yours per city');
+  assert.ok(ev("foundIxWhy('fra').length>0"));
+  ev("S.rules=Object.assign({},S.rules,{mods:['outcast']});ACT.buildPop({city:'ber'})");
+  assert.ok(ev("modeOn('outcast')"));
+  assert.equal(ev("foundIxWhy('ber')"), ev("tr('action_helpers.outcast_ix_owns_city',{city:CITY.ber.name,ix:esc(CITY.ber.ix)})"));
+  assert.deepEqual(errors, []);
+});
+
+test('a rival exchange gains members more slowly than one in a city without an exchange', () => {
+  const { ev, errors } = load();
+  start(ev);
+  // Berlin: an incumbent that is not DE-Kicks (whose prices send members over faster).
+  ev("ACT.buildPop({city:'nte'});ACT.buildPop({city:'ber'});ACT.foundIx({city:'nte'});ACT.foundIx({city:'ber'});for(const x of ['nte','ber~you'])S.myIx[x].next=S.day;compute()");
+  for (let d = 0; d < 150; d++) ev('S.nextFail=S.nextEvent=1e9;dayTick()');
+  const [own, riv, big] = js(ev, "[S.myIx.nte.members.length,S.myIx['ber~you'].members.length,S.myIx['ber~you'].members.slice(0,RIVIX_BIG_AT).some(id=>NET[id].share>=RIVIX_BIG)]");
+  assert.ok(own > 0 && riv > 0, `both grow (${own}, ${riv})`);
+  assert.ok(riv * 2 <= own, `the rival grows much more slowly (${riv} vs ${own})`);
+  assert.equal(big, false, 'the big networks join last');
+  assert.deepEqual(errors, []);
+});
+
+test('saves: an old one loads unchanged, a rival round-trips, bad rival ids are dropped', () => {
+  const { ev, errors } = load();
+  start(ev);
+  ev("ACT.buildPop({city:'nte'});ACT.foundIx({city:'nte'});compute()");
+  const old = ev('JSON.stringify(S)');
+  ev(`S=migrate(JSON.parse(${JSON.stringify(old)}))`);
+  assert.deepEqual(js(ev, "[S.myIx.nte.name,S.myIx.nte.next,Object.keys(S.myIx),S.ixp]"), js(ev, `(o=>[o.myIx.nte.name,o.myIx.nte.next,Object.keys(o.myIx),o.ixp])(JSON.parse(${JSON.stringify(old)}))`), 'an old save keeps its exchanges');
+  ev("ACT.foundIx({city:'fra'});S.peers['drz@fra~you']=true;S.rs['fra~you']=true;compute()");
+  ev("const o=JSON.parse(JSON.stringify(S));o.myIx['fra~you'].members=['drz','drz','nope'];o.myIx['nte~you']={name:'x',members:[]};o.myIx['zzz~you']={name:'x',members:[]};o.ixp['nte~you']=2;o.ixp['ber~you']=2;S=migrate(o);compute()");
+  assert.deepEqual(js(ev, "Object.keys(S.myIx).sort()"), ['fra~you', 'nte']);
+  assert.deepEqual(js(ev, "[S.myIx['fra~you'].members,S.ixp['fra~you'],!!S.peers['drz@fra~you'],!!S.rs['fra~you'],'ber~you' in S.ixp,'nte~you' in S.ixp]"), [['drz'], 2, true, true, false, false]);
   assert.deepEqual(errors, []);
 });
 })();

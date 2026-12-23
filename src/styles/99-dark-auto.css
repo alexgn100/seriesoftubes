@@ -127,6 +127,9 @@
 :where(:root.dark) .pie-feed summary{color:var(--ink2)}
 :where(:root.dark) .bank-gov>.meta{color:var(--ink2)}
 :where(:root.dark) .bank-gov .ops-o .meta{color:var(--ink2)}
+:where(:root.dark) .rv-al{background:#3D3521;color:var(--ink)}
+:where(:root.dark) .rv-al.good{background:#28342C;color:var(--ink)}
+:where(:root.dark) .rv-deal .bad{color:var(--bad)}
 :where(:root.dark) .rgpic{border:2px solid #1E2640;background:radial-gradient(circle at 50% 125%,#94D168 0 55%,#A8DE7C 56%);color:var(--on)}
 :where(:root.dark) .pft-row{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .pft-m small,:where(:root.dark) .pft-n small{color:var(--ink2)}
@@ -208,7 +211,6 @@
 :where(:root.dark):not(.anim-force) .coach-glow{outline:3px solid #FF4F9A}
 }
 :where(:root.dark).no-anim .coach-glow{outline:3px solid #FF4F9A}
-:where(:root.dark) .btns.tcta .tcl{color:var(--ink2)}
 :where(:root.dark) select.pick{color:var(--ink);background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231E2640' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center}
 :where(:root.dark) select.pick:focus-visible{outline:3px solid #FF4F9A}
 :where(:root.dark) .thb{color:inherit}
@@ -234,6 +236,7 @@
 :where(:root.dark) .tile{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .tile .lbl{color:var(--ink2)}
 :where(:root.dark) .tile .sub{color:var(--ink2)}
+:where(:root.dark) .mrow small{color:var(--ink2)}
 :where(:root.dark) .legend{color:var(--ink2)}
 :where(:root.dark) .tbl th{color:var(--ink2)}
 :where(:root.dark) .mix{background:var(--paper);color:var(--ink)}
@@ -287,6 +290,22 @@
 :where(:root.dark) .slot-more{color:var(--ink)}
 :where(:root.dark) .slot-more:hover,:where(:root.dark) .slot-go:hover{background:rgba(255,79,154,.06)}
 :where(:root.dark) .slot-go:focus-visible,:where(:root.dark) .slot-more:focus-visible{outline:3px solid #FF4F9A}
+:where(:root.dark) .door.tbuild{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .door.tbuild span{color:var(--ink)}
+:where(:root.dark) .tsb{color:var(--ink2)}
+:where(:root.dark) .tsb b{color:var(--ink)}
+:where(:root.dark) .tsb>span:last-child{color:var(--ink)}
+:where(:root.dark) .tlinks .lnk{color:var(--ink2)}
+:where(:root.dark) .tback{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tco.on,:where(:root.dark) .tlv.on{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .tlv{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tlvt{color:var(--ink2)}
+:where(:root.dark) .tbars>i{background:var(--line,#31363D);color:var(--ink)}
+:where(:root.dark) .tbars>i.f{background:var(--edge)}
+:where(:root.dark) .tlvd{color:var(--ink2)}
+:where(:root.dark) .tchips em{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tcust{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .tstep .btns.tgo{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .mtile{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .mtile .mst{color:#ACF3D3}
 :where(:root.dark) .mtile.off .mst{color:var(--ink2)}
@@ -406,6 +425,8 @@
 :where(:root.dark) .nw-bar{background:#26324F}
 :where(:root.dark) .nw-btns{color:#CCD2E7}
 :where(:root.dark) .nw-btns .meta{color:#9FB0D3}
+:where(:root.dark) .nw-wr{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .nw-wr input.t::placeholder{color:var(--ink2)}
 @media (min-width:1001px){
 :where(:root.dark) .nw-grip{color:#6F80A8}
 :where(:root.dark) .nw-grip:hover,:where(:root.dark) .nw-grip:focus-visible{color:#E8EEFA;background:#1E2A4A}
@@ -461,6 +482,84 @@
 :where(:root.dark) .fnm-zoom .b{background:var(--paper);color:var(--ink)}
 :where(:root.dark) .fnm-lg{color:var(--ink)}
 :where(:root.dark) .fnm-ix{background:var(--on);color:var(--paper)}
+:where(:root.dark) .wrfight{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .wrfight.on{background:var(--sun);color:var(--on)}
+:where(:root.dark) .wrgpe{color:var(--bad)}
+:where(:root.dark) .wrhead{background:#371D21;color:var(--ink)}
+:where(:root.dark) .wrctl span.wrgp{background:var(--sun);color:var(--on)}
+:where(:root.dark) .wrst{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrst .lbl{color:var(--ink2)}
+:where(:root.dark) .wrst small{color:var(--ink2)}
+:where(:root.dark) .wrst.ok b{color:#7AECB8}
+:where(:root.dark) .wrst.warn b{color:#EBBA70}
+:where(:root.dark) .wrst.bad b{color:var(--bad)}
+:where(:root.dark) .wrst.bad{background:#3C2024;color:var(--ink)}
+:where(:root.dark) .wrtick{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrtick.atk{border-color:#FF8A9A;color:#E7748A}
+:where(:root.dark) .wrtut{background:var(--sun);color:var(--on)}
+:where(:root.dark) .wrtut-n{background:var(--on);color:#fff}
+:where(:root.dark) .wrfoot{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrlbl{color:var(--ink2)}
+:where(:root.dark) .wrchip{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrchip small{color:var(--ink2)}
+:where(:root.dark) .wrchip.on{background:var(--me);color:#fff}
+:where(:root.dark) .wrchip.on small{color:#FFE3F0}
+:where(:root.dark) .wrchip.full small{color:var(--bad)}
+:where(:root.dark) .wrchip.on.full small{color:#fff}
+:where(:root.dark) .wrchip.dis,:where(:root.dark) .wrchip:disabled{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .wrrow{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrrow.on{background:#3C202D;color:var(--ink)}
+:where(:root.dark) .wrv small{color:var(--ink2)}
+:where(:root.dark) .wrbar{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .wrbar i{background:linear-gradient(90deg,#FF8A3D,#FF4D5E);color:var(--on)}
+:where(:root.dark) .wra small{color:var(--ink2)}
+:where(:root.dark) .wradd{background:var(--sun);color:var(--on)}
+:where(:root.dark) .wrrow.on .wradd{background:var(--me);color:#fff}
+:where(:root.dark) .wrnote{color:var(--ink2)}
+:where(:root.dark) .wrmini{background:var(--on);color:#fff}
+:where(:root.dark) .wrmatch{color:#7CFFB2}
+:where(:root.dark) .wrchart{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .wrleg .tf::before{background:#16A866}
+:where(:root.dark) .wrleg .col::before{background:#FF4D5E;color:var(--on)}
+:where(:root.dark) .wrleg .g::before{background:#8A91A8}
+:where(:root.dark) .wrport{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrport .wrpn{color:var(--ink2)}
+:where(:root.dark) .wrbad{color:var(--bad)}
+:where(:root.dark) .wrbuild{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .wrtype input.t{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrmsg.ok{color:#7AECB8}
+:where(:root.dark) .wrmsg.err{color:var(--bad)}
+:where(:root.dark) .wrsw small{color:var(--ink2)}
+:where(:root.dark) .wrsw.on b{color:#7AECB8}
+:where(:root.dark) .wrsw.arm b{color:#EBBA70}
+:where(:root.dark) .wrrule{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrr2 .hit{color:#7AECB8}
+:where(:root.dark) .wrr3{color:#fff;background:var(--bad)}
+:where(:root.dark) .wrrule.fp{background:#3C2024;color:var(--ink)}
+:where(:root.dark) .wrcon{background:#141A2E;color:#B8F5CF}
+:where(:root.dark) .wrcon .in{color:#FFD23F}
+:where(:root.dark) .wrcon .err{color:#FF8A9A}
+:where(:root.dark) .wrransom{background:#403B23;color:var(--ink)}
+:where(:root.dark) .wrwallet{color:var(--ink2)}
+:where(:root.dark) .wrreview .stars{color:#EBC570}
+:where(:root.dark) .wrav{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrbub{background:var(--soft);color:var(--ink)}
+:where(:root.dark) .wrwho .meta{color:var(--ink2)}
+:where(:root.dark) .wrmsgb.atk .wrbub{background:#3C2024;color:var(--ink)}
+:where(:root.dark) .wrmsgb.atk .wrav{background:#FF4D5E;color:var(--on)}
+:where(:root.dark) .wrmsgb.boss .wrbub{background:#20283B;color:var(--ink)}
+:where(:root.dark) .wrmsgb.sales .wrbub{background:#293B30;color:var(--ink)}
+:where(:root.dark) .wrmsgb.intern .wrbub{background:#484027;color:var(--ink)}
+:where(:root.dark) .wrdump{background:#141A2E;color:#C9D3F0}
+:where(:root.dark) #wrPill{background:var(--bad);color:#fff}
+:where(:root.dark) .wrstamp{background:var(--paper);color:var(--ink)}
+:where(:root.dark) .wrstamp.gS{color:#7B61FF}
+:where(:root.dark) .wrstamp.gA{color:#7AECB8}
+:where(:root.dark) .wrstamp.gB{color:#2F8CFF}
+:where(:root.dark) .wrstamp.gC{color:#EBBA70}
+:where(:root.dark) .wrstamp.gF{color:#FF4D5E}
+:where(:root.dark) #wrBox input.t::placeholder{color:var(--ink2)}
+:where(:root.dark) .wrno{color:var(--ink2)}
 @media (min-width:761px) and (max-width:1200px){
 :where(:root.dark) #leftTuck{background:var(--paper);color:var(--ink)}
 }
@@ -491,12 +590,20 @@
 :where(:root.dark) body{background:#57C4E5;color:var(--on)}
 }
 :where(:root.dark) .iline .lnk{color:var(--ink2)}
+:where(:root.dark) .asbadge{background:#1E2640;color:#fff}
+:where(:root.dark) .asbadge small{color:#C9D3F2}
+:where(:root.dark) .ishome summary{color:var(--ink2)}
+:where(:root.dark) .iline a.lnk{color:var(--ink2)}
 :where(:root.dark) .lvq{color:var(--ink2)}
 :where(:root.dark) .hgrp .meta{color:var(--ink2)}
 :where(:root.dark) .hpc.dlost{color:#D7848E}
 :where(:root.dark) .ppolx .meta{color:var(--ink2)}
 :where(:root.dark) .tmore{background:var(--soft);color:var(--ink)}
 :where(:root.dark) .tag.fsc.on{background:var(--bad)}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+:where(:root.dark) .wrgrab{background:#371D21;color:var(--ink)}
+:where(:root.dark) .wrgrab i{background:var(--ink2)}
+}
 :where(:root.dark) .pzj{color:var(--ink2)}
 :where(:root.dark) .pzs span.on{background:#474026;color:var(--ink)}
 :where(:root.dark) .pzc{background:#262626;color:var(--ink)}

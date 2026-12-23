@@ -29,8 +29,9 @@ const LAND_CORR={
   centralasia:'AF CN IR KG KZ RU TJ TM TR UZ', // Kazakh and Russian transit to China; Trans-Asia-Europe runs Turkmenistan–Iran–Turkey
   ecowas:'BF BJ CI CM GH GM GN GW LR ML MR NE NG SL SN TG', // the West African backbone, not joined to the south
   eurasia:'EU BY CN HK KZ MN RU', // Transit Europe-Asia and its kin, through Russia to China
-  gulf:'AE BH IQ JO KW OM QA SA', // the Gulf states' own crossings
+  gulf:'AE BH IQ JO KW OM QA SA YE', // the Gulf states' own crossings, and Yemen's to Saudi Arabia and Oman
   hispaniola:'DO HT', // one island, one border
+  horn:'DJ ER ET SD SO', // the Horn of Africa: Eritrea to Sudan and Ethiopia, Djibouti and Somaliland to Ethiopia
   indochina:'CN HK KH LA MM MO MY SG TH VN', // mainland Southeast Asia and south China
   khyber:'AF PK', // through the Khyber Pass and Chaman
   levant:'IL IQ JO LB SY', // the Levant's crossings (Israel's closed borders stay closed in Geopolitics games: GEO_IL_NO, GEO_FROZEN)
@@ -39,6 +40,9 @@ const LAND_CORR={
   redca:'BZ CR GT HN MX NI PA SV', // Central America's backbone, along the power lines from Mexico to Panama
   silkroad:'CN PK', // over the Khunjerab pass
   southasia:'BD BT IN MM NP', // India's links to its neighbours, Myanmar included
+  taftan:'IR PK', // Pakistan's fiber to Iran over the border at Taftan
+  tumen:'KP RU', // the Russian line over the Friendship Bridge, North Korea's other way out
+  wagah:'IN PK', // over the border at Wagah–Attari (closed in Geopolitics games: GEO_FROZEN)
 };
 const LANDC={};for(const k in LAND_CORR)for(const c of LAND_CORR[k].split(' '))(LANDC[c]=LANDC[c]||[]).push(k);
 // Two cities of two countries share a corridor ('EU' meets every country of the Europe region).
@@ -59,7 +63,10 @@ function landKm(a,b){const s=kmBetween(a,b),k=landRaw(CIDX[a],CIDX[b]);return k>
 const linkKm=(a,b)=>isSub(a,b)?kmBetween(a,b):landKm(a,b);
 // Why two cities of one landmass have no land route ('' when they have one, or are on two landmasses).
 function landNoWhy(a,b){const A=CITY[a],B=CITY[b];if(!landmass(A,B)||landOk(A,B))return '';
-  const k=landKm(a,b),s=kmBetween(a,b);return landRaw(CIDX[a],CIDX[b])===0||k>LAND_DETOUR*s&&k-s>LAND_SLACK?tr('land_routes.no_land_route_the_sea_is'):tr('land_routes.no_land_route_no_carrier_sells');}
+  const k=landKm(a,b),s=kmBetween(a,b),sea=landRaw(CIDX[a],CIDX[b])===0||k>LAND_DETOUR*s&&k-s>LAND_SLACK,h=inlandNo(a,b);
+  return sea?(h?tr('land_routes.no_land_route_sea_hop'):tr('land_routes.no_land_route_the_sea_is')):h?tr('land_routes.no_land_route_no_carrier_hop'):tr('land_routes.no_land_route_no_carrier_sells');}
+// One landmass, no land route, and a city with no cable landing: no cable joins them either, only hops overland (#600).
+const inlandNo=(a,b)=>!(landing(a)&&landing(b))&&landmass(CITY[a],CITY[b])&&!landOk(CITY[a],CITY[b]);
 // The order screens' note when the land route runs a lot longer than the straight line.
 function landNote(a,b){if(isSub(a,b))return '';const x=landKm(a,b)/kmBetween(a,b);return x>=LAND_NOTE?tr('land_routes.the_land_route_runs_x',{x:x.toFixed(1)}):'';}
 // Stitched: two countries, and between continents, or longer than STITCH_KM outside Europe and North America.

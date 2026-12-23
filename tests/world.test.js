@@ -12,6 +12,7 @@ const choose = (ev, v) => ev(`(()=>{const s=document.getElementById('homeSel');s
 
 test('picking any city starts the network there, and the line under the drawer follows the choice', () => {
   const { ev, errors } = load();
+  ev("ACT.titleStep({s:'co'})");
   choose(ev, 'lis');
   assert.equal(ev('UI.startCity'), 'lis');
   assert.equal(ev("document.getElementById('homeWhat').textContent"), 'Lisbon · ' + ev("REG[CITY.lis.reg]"), 'and names the city in full');
@@ -176,7 +177,7 @@ test('no circuit of any kind between North and South Korea, and still none betwe
 (() => {
 // Every UN member's capital is a city on the map (Vatican City is served from Rome, five kilometres away). Each region's
 // list grows as its capitals arrive; a capital is there when a city of that country sits within 25 km of it, or carries
-// its name (Tallinn is drawn south of its real spot so it does not sit on Helsinki).
+// its name.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
@@ -374,6 +375,26 @@ test('five city sizes from eyeballs: megacities are rare, outposts are huts', t 
   assert.ok(n[4] <= 20, `megacities stay rare: ${n[4]}`);
   // bigger cities draw bigger, near and far
   assert.equal(ev("[1,2,3,4].every(t=>SKY_H[t]>SKY_H[t-1]&&SKY_W[t]>SKY_W[t-1]&&FAR_R[t]>FAR_R[t-1])"), true);
+  assert.deepEqual(errors, []);
+});
+
+test('a city above another needs less room than one beside it: Tallinn keeps its skyline under Helsinki', t => {
+  const { ev, errors } = game(t);
+  // The same two cities, the same distance apart on screen: stacked they both fit, side by side the smaller is a dot.
+  const room = (dx, dy) => JSON.parse(ev(`JSON.stringify((()=>{const v=[{C:CITY.hel,sx:500,sy:300},{C:CITY.tll,sx:${500 + dx},sy:${300 + dy}}];cityRoom(v,1.35);return v.map(x=>x.dem);})())`));
+  assert.deepEqual(room(0, 45), [false, false], 'above each other');
+  assert.deepEqual(room(45, 0), [false, true], 'side by side');
+  // And on the map, where the city finder lands (zoom 7): both capitals drawn, Tallinn at its real spot.
+  const f = frame(ev, 7, ev('CITY.tll.x'), ev('CITY.tll.y'));
+  assert.deepEqual(['hel', 'tll'].map(id => f.find(v => v.id === id).dem), [false, false]);
+  assert.deepEqual(errors, []);
+});
+
+test('Tallinn is a harbour town like Helsinki: on land, with its bay right above it', t => {
+  const { ev, errors } = game(t);
+  // Half a map pixel is about 5 km here: the drawn bay reaches down to where Tallinn is drawn.
+  const shore = id => JSON.parse(ev(`JSON.stringify((c=>[onLand(c.x,c.y),onLand(c.x,c.y-0.5)])(CITY.${id}))`));
+  assert.deepEqual(shore('tll'), [true, false]);
   assert.deepEqual(errors, []);
 });
 })();
@@ -584,8 +605,8 @@ test('a wave round the South China Sea is quoted, built and priced at its land l
   const sea = ev("Math.min(...cablesOk('hkg','sin').map(c=>{UI.via=c.cid;const w=waveRoute('hkg','sin',1,false);return Math.round(waveMo(w.km,true,0)*w.wm);}))");
   assert.ok(l.mo >= sea, `the land wave (${l.mo}) costs at least the cheapest cable's (${sea})`);
   // Stockholm to Warsaw round the Baltic is too far across borders, and India to Singapore or Thailand is on no corridor a
-  // carrier sells: no direct overland link (build it hop by hop), and the order screens say why.
-  for (const [a, b, why] of [['sto', 'waw', 'land_routes.no_land_route_the_sea_is'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_sells']]) {
+  // carrier sells: no direct overland link (build it hop by hop; from inland Warsaw or Delhi not by sea either), and the order screens say why.
+  for (const [a, b, why] of [['sto', 'waw', 'land_routes.no_land_route_sea_hop'], ['bom', 'sin', 'land_routes.no_land_route_no_carrier_sells'], ['del', 'bkk', 'land_routes.no_land_route_no_carrier_hop']]) {
     assert.equal(ev(`isSub('${a}','${b}')`), true, `${a}–${b}`);
     ev(`UI.via='';UI.lmode='wave';openLinkModal('${a}','${b}')`);
     assert.ok(card(ev).includes(ev(`tr('${why}')`)), `${a}–${b} says why`);
@@ -594,6 +615,40 @@ test('a wave round the South China Sea is quoted, built and priced at its land l
     ev('closeModal()');
   }
   ev('window.innerWidth=1280');
+  assert.deepEqual(errors, []);
+});
+
+// Asmara has no cable landing, so before the Horn of Africa had a corridor it reached nothing at all (#602).
+test('Asmara links over land to its neighbours, and a dark fiber or a wave to Djibouti can be ordered (#602)', () => {
+  const { ev, errors } = load();
+  ev(start + ['asm', 'jib', 'krt', 'add'].map(pop).join('') + 'compute()');
+  for (const b of ['jib', 'krt', 'add']) assert.equal(ev(`isSub('asm','${b}')`), false, `asm–${b} is overland`);
+  ev("UI.via='';UI.lmode='df';UI.dfSrc='build';openLinkModal('asm','jib')");
+  assert.ok(!card(ev).includes(ev("tr('land_routes.no_land_route_no_carrier_hop')")), 'no "No land route"');
+  const n = ev('S.links.length');
+  ev("closeModal();UI.lmode='wave';openLinkModal('asm','jib');ACT.buildLink({tier:0});closeModal()");
+  assert.equal(ev('S.links.length'), n + 1, 'the wave is built');
+  assert.deepEqual(errors, []);
+});
+
+test('a route to an inland city that no carrier sells is not called subsea, nor sent by sea (#600)', () => {
+  const { ev, errors } = load();
+  ev(start + ['cas', 'bko', 'alg', 'nim'].map(pop).join('') + 'compute()');
+  for (const [a, b] of [['cas', 'bko'], ['alg', 'nim']]) {
+    for (const m of ['wave', 'df']) {
+      ev(`UI.via='';UI.lmode='${m}';window.innerWidth=360;openLinkModal('${a}','${b}')`);
+      const eb = ev("document.querySelector('#modalCard .eyebrow').textContent"), t = card(ev);
+      assert.ok(!eb.includes(ev("tr('common.subsea_a6be')")), `${a}–${b} (${m}): not labelled subsea: ${eb}`);
+      assert.ok(t.includes(ev("tr('land_routes.no_land_route_no_carrier_hop')")), `${a}–${b} (${m}): build it hop by hop`);
+      assert.ok(!t.includes(ev("tr('land_routes.no_land_route_no_carrier_sells')")), `${a}–${b} (${m}): no "go by sea"`);
+      assert.ok(!t.includes(ev(`tr('own_cable.city_has_no_cable_landing_station',{city:CITY['${b}'].name})`)), `${a}–${b} (${m}): no sea option to grey out`);
+      ev('closeModal()');
+    }
+  }
+  // A coastal pair on one landmass still goes by sea.
+  ev("UI.lmode='wave';openLinkModal('bom','sin')");
+  assert.ok(ev("document.querySelector('#modalCard .eyebrow').textContent").includes(ev("tr('common.subsea_a6be')")));
+  ev('closeModal();window.innerWidth=1280');
   assert.deepEqual(errors, []);
 });
 
